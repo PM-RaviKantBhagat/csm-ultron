@@ -38,6 +38,12 @@ export async function saveProfile(form: FormData) {
       opinions = ${JSON.stringify(lines(form.get("opinions")))}::jsonb,
       avoid_topics = ${lines(form.get("avoid_topics"))},
       banned_names = ${lines(form.get("banned_names"))},
+      open_to_work = ${form.get("open_to_work") === "on"},
+      availability = ${JSON.stringify({
+        work_mode: ["remote", "hybrid", "onsite", "any"].includes(String(form.get("work_mode"))) ? String(form.get("work_mode")) : "any",
+        notice: String(form.get("notice") ?? "").trim().slice(0, 80) || undefined,
+        note: String(form.get("availability_note") ?? "").trim().slice(0, 300) || undefined,
+      })}::jsonb,
       style_prefs = ${JSON.stringify({ emoji: form.get("emoji") === "on", max_hashtags: Number(form.get("max_hashtags")) || 0, min_words: Math.min(minWords, maxWords), max_words: Math.max(minWords, maxWords) })}::jsonb,
       updated_at = now()
     where user_id = ${user.id}`;

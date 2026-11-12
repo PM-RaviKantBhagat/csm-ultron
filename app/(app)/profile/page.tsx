@@ -18,7 +18,7 @@ export default async function ProfilePage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-semibold">Profile</h1>
-        <p className="mt-1 text-muted">Everything the posts and CV are built from. The interview fills this in for you; you can edit anything here.</p>
+        <p className="mt-1 text-muted">Everything the posts and CV are built from. <a className="text-accent underline" href="/cv">Import your CV</a> or <a className="text-accent underline" href="/interview">talk to Ultron</a> to fill it in, then edit anything here.</p>
       </div>
 
       <form action={saveProfile} className="card space-y-5">
@@ -28,6 +28,28 @@ export default async function ProfilePage() {
           <Field label="Years of experience" name="years_exp" type="number" defaultValue={p.years_exp?.toString() ?? ""} />
           <Field label="Location" name="location" defaultValue={p.location ?? ""} placeholder="Bengaluru, India" />
         </div>
+
+        <fieldset className="space-y-3 rounded-lg border border-accent bg-accent-soft p-4">
+          <label className="flex items-center gap-3">
+            <input type="checkbox" name="open_to_work" defaultChecked={p.open_to_work} className="h-4 w-4" />
+            <span className="font-medium">I’m open to work right now</span>
+          </label>
+          <p className="hint">When on: one confident “career update” post each week, and an optional “P.S. I’m open to…” line under daily posts (you can switch it off per post). Also turn on LinkedIn’s own <b>Open to work</b> setting on your profile; “Recruiters only” is the quieter option.</p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="label" htmlFor="work_mode">Work mode</label>
+              <select className="input" id="work_mode" name="work_mode" defaultValue={p.availability?.work_mode ?? "any"}>
+                <option value="any">Any</option>
+                <option value="remote">Remote</option>
+                <option value="hybrid">Hybrid</option>
+                <option value="onsite">On-site</option>
+              </select>
+            </div>
+            <Field label="Available from" name="notice" defaultValue={p.availability?.notice ?? ""} placeholder="Immediately / 30 days" />
+            <Field label="One line for recruiters (optional)" name="availability_note" defaultValue={p.availability?.note ?? ""} placeholder="Strongest in enterprise SaaS and AI products" />
+          </div>
+          <p className="hint">Roles and countries below are used in the open-to-work line.</p>
+        </fieldset>
 
         <Area label="Target roles" name="target_roles" hint="One per line" defaultValue={join(p.target_roles)} placeholder={"Head of Customer Success\nDirector of Customer Success"} />
 

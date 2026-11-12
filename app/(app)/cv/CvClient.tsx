@@ -1,0 +1,85 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import ExtractReview from "@/components/ExtractReview";
+import type { CvExtracted } from "@/prompts/cv";
+import { approveCv, importCv } from "./actions";
+
+export default function CvClient({ importedAt, openToWork }: { importedAt: string | null; openToWork: boolean }) {
+  const router = useRouter();
+  const [data, setData] = useState<CvExtracted | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [hideClients, setHideClients] = useState(true);
+  const [otw, setOtw] = useState(true);
+  const [pending, start] = useTransition();
+
+  if (saved) {
+    return (
+      <div className="card space-y-3">
+        <h2 className="font-semibold">Your CV is in your profile</h2>
+        <p className="text-sm text-muted">From tomorrow morning, posts are written from your real experience. Want them now? Open Today and write new options.</p>
+        <div className="flex flex-wrap gap-3">
+          <button className="btn" onClick={() => router.push("/today")}>Open Today</button>
+          <button className="btn-ghost" onClick={() => router.push("/apply")}>Tailor my CV for a job</button>
+          <button className="btn-ghost" onClick={() => router.push("/profile")}>Review profile</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (data) {
+    return (
+      <ExtractReview
+        data={data}
+        pending={pending}
+        error={error}
+        intro="Everything below comes from your CV. Untick anything you don't want used in posts."
+        extra={
+          <div className="card space-y-3">
+            {data.client_names.length > 0 && (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={hideClients} onChange={(e) => setHideClients(e.target.checked)} />
+                <span>Don’t name these clients in posts: <b>{data.client_names.join(", ")}</b>. Recommended unless you have permission. They stay on your CV.</span>
+              </label>
+            )}
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={otw} onChange={(e) => setOtw(e.target.checked)} disabled={openToWork} />
+              <span>I’m open to work {openToWork ? "(already on)" : "(adds a weekly career-update post and an optional open-to-work line)"}</span>
+            </label>
+          </div>
+        }
+        actions={<button className="btn-ghost" onClick={() => setData(null)} disabled={pending}>Start over</button>}
+        onSave={(kept) =>
+          start(async () => {
+            setError(null);
+            const r = await approveCv(kept, { clientNames: data.client_names, hideClients, openToWork: otw });
+            if (r.ok) setSaved(true);
+            else setError(r.error);
+          })
+        }
+      />
+    );
+  }
+
+  return (
+    <form
+      className="card space-y-4"
+      action={(fd) => start(async () => { setError(null); const r = await importCv(fd); if (r.ok) setData(r.data); else setError(r.error); })}
+    >
+      {importedAt && <p className="hint">Last imported {new Date(importedAt).toLocaleDateString("en-IN")}. Importing again adds anything new; nothing is deleted.</p>}
+      <div>
+        <label className="label" htmlFor="file">Upload your CV</label>
+        <input id="file" name="file" type="file" accept=".pdf,.docx,.txt,.md" className="block text-sm" />
+        <p className="hint mt-1">PDF or Word. Your phone number and email are removed before anything is read or saved.</p>
+      </div>
+      <div>
+        <label className="label" htmlFor="text">…or paste the text</label>
+        <textarea id="text" name="text" rows={6} className="input" placeholder="Paste your CV here" />
+      </div>
+      {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+      <button className="btn" disabled={pending}>{pending ? "Reading your CV… (about 30 seconds)" : "Read my CV"}</button>
+    </form>
+  );
+}

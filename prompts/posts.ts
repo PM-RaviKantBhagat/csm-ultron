@@ -88,6 +88,7 @@ For each post check:
 - original_ok: it does not copy or closely paraphrase known creators or clichés.
 - positioning_ok: he sounds senior, confident and useful, not job-seeking.
 - no_bait_ok: it ends with a genuine question or clear takeaway, no engagement bait.
+Exception: a post marked "pillar: open_to_work" is a career update that is meant to say he is open to new roles. Judge its positioning on confidence and value, not on whether it mentions looking for work.
 List concrete issues for any check that fails.
 Then pick the single best post for getting the right recruiters and CS leaders to notice him, with a one-line reason in plain English.
 Return JSON: {"reviews":[{"index":number,"facts_ok":boolean,"original_ok":boolean,"positioning_ok":boolean,"no_bait_ok":boolean,"issues":string[]}],"best_index":number,"best_reason":string}`;

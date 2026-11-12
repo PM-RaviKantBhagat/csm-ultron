@@ -14,7 +14,7 @@ export interface PostView {
   final_body: string | null;
   is_best_pick: boolean;
   best_pick_reason: string | null;
-  quality: { code?: CodeChecks; review?: Review["reviews"][number] | null; time?: PostTimeSuggestion; mode?: "starter" | "personal"; personalize_tip?: string | null } | null;
+  quality: { code?: CodeChecks; review?: Review["reviews"][number] | null; time?: PostTimeSuggestion; mode?: "starter" | "personal"; personalize_tip?: string | null; ps_line?: string | null; ps_default?: boolean; ps_used?: boolean } | null;
   suggested_time: string | null;
   backup_time: string | null;
   status: "draft" | "published" | "skipped";

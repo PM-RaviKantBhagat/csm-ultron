@@ -4,6 +4,12 @@ Defaults chosen while building, so future work stays consistent. Newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-12 | **Open to work** shown clearly (owner's request): weekly career-update post + optional P.S. line, on by default for the best pick | He is actively looking; regular posts still lead with expertise so the feed doesn't read as job-seeking |
+| 2026-11-12 | Recruiter conversations logged against the post that started them count as recruiter messages | The real goal is conversations, so they drive learning hardest |
+| 2026-11-12 | CV import strips phone/email before AI or storage; client names default to "never mention" in posts | Privacy and client confidentiality |
+| 2026-11-12 | Tailored CV may only reword/reorder CV facts; missing JD keywords are listed, never added | Fabricated CV claims fail interviews and background checks |
+| 2026-11-12 | Contact details for downloads live in the browser (localStorage), never on the server | Not needed server-side |
+| 2026-11-12 | Job links: JSON-LD JobPosting first, page text fallback; LinkedIn refused with "paste the JD" | Many job sites block bots or need JavaScript |
 | 2026-11-12 | **Starter posts** when he has no stories yet: opinions, frameworks and industry takes, never invented events or numbers, each with a "make it yours" tip | He can do the interview later; fabricated experience would hurt credibility with recruiters |
 | 2026-11-12 | Creator playbook (`prompts/creator-playbook.ts`) in every post prompt until Milestone 3 creator research exists | Best practices of top CS writers, written as our own guidance, no copied text |
 | 2026-11-12 | Daily posts via **Vercel Cron** once a day (01:00 UTC = 06:30 IST); job polling stays on GitHub Actions | Hobby allows one daily cron, which is all the post run needs |

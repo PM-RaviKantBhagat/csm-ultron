@@ -94,7 +94,10 @@ function PostCard({ post }: { post: PostView }) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const psLine = post.quality?.ps_line ?? null;
+  const [includePs, setIncludePs] = useState<boolean>(!!post.quality?.ps_default);
   const done = post.status !== "draft";
+  const fullText = () => toLinkedInText(includePs && psLine ? `${text}\n\n${psLine}` : text);
   const code = post.quality?.code;
   const review = post.quality?.review;
 
@@ -111,7 +114,7 @@ function PostCard({ post }: { post: PostView }) {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(toLinkedInText(text));
+      await navigator.clipboard.writeText(fullText());
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
       recordCopy(post.id);
@@ -135,6 +138,7 @@ function PostCard({ post }: { post: PostView }) {
         {post.is_best_pick && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-ink">Best pick</span>}
         <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">{post.pillar_name ?? post.pillar}</span>
         {post.format && <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">{FORMAT_LABEL[post.format] ?? post.format}</span>}
+        {post.pillar === "open_to_work" && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-ink">Career update · Open to work</span>}
         {post.quality?.mode === "starter" && <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs text-warn">Starter post</span>}
         {post.status === "published" && <span className="ml-auto text-xs font-medium text-accent">Published</span>}
         {post.status === "skipped" && <span className="ml-auto text-xs text-muted">Skipped</span>}
@@ -147,6 +151,16 @@ function PostCard({ post }: { post: PostView }) {
         <p className="whitespace-pre-line leading-relaxed">{text}</p>
       )}
 
+      {psLine && (
+        <div className="space-y-1">
+          {includePs && <p className="whitespace-pre-line leading-relaxed text-ink">{psLine}</p>}
+          {!done && (
+            <label className="flex items-center gap-2 text-sm text-muted">
+              <input type="checkbox" checked={includePs} onChange={(e) => setIncludePs(e.target.checked)} /> Add “open to work” line
+            </label>
+          )}
+        </div>
+      )}
       {post.quality?.personalize_tip && post.status === "draft" && (
         <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">Make it yours: {post.quality.personalize_tip}</p>
       )}
@@ -182,7 +196,7 @@ function PostCard({ post }: { post: PostView }) {
           <label className="label" htmlFor={`url-${post.id}`}>LinkedIn post link (optional)</label>
           <input id={`url-${post.id}`} className="input" placeholder="https://www.linkedin.com/feed/update/…" value={url} onChange={(e) => setUrl(e.target.value)} />
           <p className="hint">Your final text is saved so future posts sound more like you.</p>
-          <button className="btn" disabled={pending} onClick={() => run(() => markPublished(post.id, url), () => setPublishing(false))}>Mark as published</button>
+          <button className="btn" disabled={pending} onClick={() => run(() => markPublished(post.id, url, includePs), () => setPublishing(false))}>Mark as published</button>
         </div>
       )}
     </article>

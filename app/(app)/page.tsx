@@ -11,6 +11,7 @@ export default async function Home() {
   const [{ n: todayCount }] = await sql`
     select count(*)::int as n from posts p join generation_runs r on r.id = p.run_id
     where p.user_id = ${user.id} and (r.run_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date`;
+  const [{ n: convoCount }] = await sql`select count(*)::int as n from recruiter_conversations where user_id = ${user.id}`;
   const [audit] = await sql`select uploaded_at, posts_count, status from linkedin_imports where user_id = ${user.id} order by uploaded_at desc limit 1`;
 
   const firstName = (profile.name || user.name || "there").split(" ")[0];
@@ -62,10 +63,27 @@ export default async function Home() {
         <span className="mt-3 inline-block text-sm font-medium text-accent">Open Today →</span>
       </Link>
 
-      <section className="card border-dashed">
-        <h2 className="font-semibold">Coming next</h2>
-        <p className="mt-1 text-sm text-muted">The jobs board (checked every 3 hours) and the CV builder.</p>
-      </section>
+      <Link href="/outreach" className="card block transition hover:border-accent">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="font-semibold">Recruiter conversations</h2>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs ${profile.open_to_work ? "bg-accent-soft text-accent" : "bg-warn-soft text-warn"}`}>{profile.open_to_work ? "Open to work: on" : "Open to work: off"}</span>
+        </div>
+        <p className="mt-1 text-sm text-muted">{convoCount ? `${convoCount} logged so far.` : "Draft messages to recruiters and hiring managers, reply to the ones who reach out, and log every conversation."}</p>
+        <span className="mt-3 inline-block text-sm font-medium text-accent">Open Recruiters →</span>
+      </Link>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Link href="/cv" className="card block transition hover:border-accent">
+          <h2 className="font-semibold">Import your CV</h2>
+          <p className="mt-1 text-sm text-muted">{profile.cv_imported_at ? `Imported ${new Date(profile.cv_imported_at).toLocaleDateString("en-IN")}. Posts use your real roles and numbers.` : "The fastest way to make posts personal: Ultron reads your roles, numbers and wins."}</p>
+          <span className="mt-3 inline-block text-sm font-medium text-accent">{profile.cv_imported_at ? "Import again →" : "Import CV →"}</span>
+        </Link>
+        <Link href="/apply" className="card block transition hover:border-accent">
+          <h2 className="font-semibold">Apply for a job</h2>
+          <p className="mt-1 text-sm text-muted">Paste a job description: get an honest fit check, a tailored CV and a cover letter.</p>
+          <span className="mt-3 inline-block text-sm font-medium text-accent">Tailor for a job →</span>
+        </Link>
+      </div>
     </div>
   );
 }

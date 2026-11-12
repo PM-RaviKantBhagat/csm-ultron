@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { AINotConfiguredError } from "@/lib/ai";
 import { adjustPost, generateDailyPosts, NotEnoughProfileError } from "@/lib/generate";
 import { refreshWeights } from "@/lib/learning-db";
+import { learnStyleFromEdit } from "@/lib/style-learning";
 import type { Audience } from "@/lib/posting-time";
 
 type Result<T = null> = { ok: true; data: T } | { ok: false; error: string };
@@ -67,20 +68,25 @@ export async function adjust(postId: string, kind: "shorter" | "personal"): Prom
 }
 
 /** He posted it on LinkedIn. His final text becomes a voice sample so future posts sound more like him. */
-export async function markPublished(postId: string, linkedinUrl: string): Promise<Result> {
+export async function markPublished(postId: string, linkedinUrl: string, includedPs = false): Promise<Result> {
   try {
     const user = await requireUser();
-    const [p] = await sql`select body, final_body from posts where id = ${postId} and user_id = ${user.id}`;
+    const [p] = await sql`select body, final_body, quality from posts where id = ${postId} and user_id = ${user.id}`;
     if (!p) throw new Error("Post not found.");
     const url = linkedinUrl.trim();
     if (url && !/^https:\/\/(www\.)?linkedin\.com\//.test(url)) throw new Error("That doesn't look like a LinkedIn link. Leave it empty if you don't have it.");
     const text = p.final_body ?? p.body;
-    await sql`update posts set status = 'published', published_at = now(), linkedin_url = ${url || null}, final_body = ${text} where id = ${postId} and user_id = ${user.id}`;
+    const quality = { ...(p.quality ?? {}), ps_used: includedPs && !!p.quality?.ps_line };
+    await sql`update posts set status = 'published', published_at = now(), linkedin_url = ${url || null}, final_body = ${text}, quality = ${JSON.stringify(quality)}::jsonb where id = ${postId} and user_id = ${user.id}`;
     await sql`insert into post_events (post_id, event) values (${postId}, 'published')`;
     await sql`insert into voice_samples (user_id, text, source) values (${user.id}, ${text}, 'edited_post')`;
     await sql`delete from voice_samples where user_id = ${user.id} and source = 'edited_post' and id not in (select id from voice_samples where user_id = ${user.id} and source = 'edited_post' order by created_at desc limit 10)`;
     const [prof] = await sql`select primary_audience from profiles where user_id = ${user.id}`;
     await refreshWeights(user.id, (prof?.primary_audience ?? "IN") as Audience);
+    // Learn his style from how he changed the draft (best effort; never blocks publishing).
+    if (p.final_body && p.final_body.trim() !== p.body.trim()) {
+      await learnStyleFromEdit(user.id, p.body, p.final_body).catch(() => {});
+    }
     revalidatePath("/today");
     revalidatePath("/history");
     return { ok: true, data: null };

@@ -16,6 +16,11 @@ export interface Profile {
   banned_names: string[];
   style_prefs: { emoji: boolean; max_hashtags: number; min_words: number; max_words: number };
   primary_audience: "IN" | "UK" | "US";
+  open_to_work: boolean;
+  availability: import("./open-to-work").Availability;
+  style_notes: string[];
+  cv_text: string | null;
+  cv_imported_at: string | null;
 }
 
 export interface Story {
@@ -56,7 +61,7 @@ export function completeness(p: Profile | null, storyCount: number) {
 }
 
 /** Merge approved interview results into the profile and story bank, without losing what is already there. */
-export async function applyExtracted(userId: string, x: Extracted) {
+export async function applyExtracted(userId: string, x: Extracted, source: "interview" | "cv" = "interview") {
   const p = (await getProfile(userId))!;
   const uniq = <T,>(arr: T[], key: (t: T) => string) => {
     const seen = new Set<string>();
@@ -90,6 +95,6 @@ export async function applyExtracted(userId: string, x: Extracted) {
     where user_id = ${userId}`;
 
   for (const s of x.stories) {
-    await sql`insert into stories (user_id, title, body, tags, source) values (${userId}, ${s.title}, ${s.body}, ${s.tags}, 'interview')`;
+    await sql`insert into stories (user_id, title, body, tags, source) values (${userId}, ${s.title}, ${s.body}, ${s.tags}, ${source})`;
   }
 }

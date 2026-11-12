@@ -69,3 +69,19 @@ body {
 .hint {
   @apply text-xs text-muted;
 }
+
+/* "Save as PDF": print only the chosen document (body[data-print="cv" | "letter"]). */
+@media print {
+  @page { margin: 14mm; }
+  body[data-print] { background: #fff; }
+  body[data-print] * { visibility: hidden; }
+  body[data-print="cv"] #print-cv,
+  body[data-print="cv"] #print-cv *,
+  body[data-print="letter"] #print-letter,
+  body[data-print="letter"] #print-letter * { visibility: visible; }
+  body[data-print="cv"] #print-cv,
+  body[data-print="letter"] #print-letter {
+    position: absolute; left: 0; top: 0; width: 100%;
+    border: none; padding: 0; color: #000; background: #fff;
+  }
+}

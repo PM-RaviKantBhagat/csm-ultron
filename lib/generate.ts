@@ -4,7 +4,8 @@ import { getProfile, type Profile } from "./profile";
 import { choosePillars, type Pillar } from "./pillars";
 import { codeChecksPass, codeIssues, runCodeChecks, similarity, type CodeChecks } from "./quality";
 import { suggestPostTimes, todayIST, type Audience, type HourWeight } from "./posting-time";
-import { refreshWeights, loadWeights } from "./learning-db";
+import { refreshWeights, loadWeights, whatWorked, bestPosts } from "./learning-db";
+import { availabilityLine, careerFacts, CAREER_UPDATE_RULES, needsCareerUpdate } from "./open-to-work";
 import { ADJUST, ADJUST_STARTER_PERSONAL, AdjustSchema, PostsSchema, REWRITE_INSTRUCTIONS, ReviewSchema, reviewSystem, topicsSystem, TopicsSchema, writeSystem, type Review, type Topic } from "@/prompts/posts";
 
 interface StoryRow {
@@ -31,6 +32,12 @@ function factsBlock(p: Profile): string {
     `Topics to avoid: ${(p.avoid_topics ?? []).join(", ") || "none"}`,
   ];
   return lines.join("\n");
+}
+
+/** Style rules learned from his edits (PRD 4.10). */
+function styleBlock(p: Profile): string {
+  const notes = (p.style_notes ?? []).filter(Boolean).slice(-12);
+  return notes.length ? `\n\nHIS STYLE PREFERENCES (learned from how he edits posts; follow them):\n${notes.map((n) => `- ${n}`).join("\n")}` : "";
 }
 
 function opts(p: Profile, banned: string[]) {
@@ -60,22 +67,31 @@ export async function generateDailyPosts(userId: string): Promise<string> {
     where user_id = ${userId} and created_at > now() - interval '14 days' and (is_best_pick or status = 'published')
     group by pillar`;
   const counts = Object.fromEntries(countsRows.map((r) => [r.pillar, r.n]));
-  const chosen = choosePillars(pillars, counts, weights.pillar ?? {});
+  const rotation = pillars.filter((p) => p.key !== "open_to_work");
+  let chosen = choosePillars(rotation, counts, weights.pillar ?? {});
+  // Open to work: one career-update post a week, in place of the third option.
+  const [lastCareer] = await sql`select max(created_at) as at from posts where user_id = ${userId} and pillar = 'open_to_work'`;
+  const careerPillar = pillars.find((p) => p.key === "open_to_work");
+  const career = !!profile.open_to_work && !!careerPillar && needsCareerUpdate(lastCareer?.at ? new Date(lastCareer.at).toISOString() : null);
+  if (career) chosen = [...chosen.slice(0, 2), careerPillar!];
 
   const recentTopics = ((await sql`select topic from posts where user_id = ${userId} and created_at > now() - interval '21 days' and topic is not null`) as { topic: string }[]).map((r) => r.topic);
   const fresh = stories.filter((s) => !s.last_used_at || Date.now() - Date.parse(s.last_used_at) > 14 * 86400_000);
   const storyPool = (fresh.length >= 3 ? fresh : stories).slice(0, 15);
   const banned = ((await sql`select phrase from banned_phrases`) as { phrase: string }[]).map((r) => r.phrase);
   const o = { ...opts(profile, banned), starter };
-  const facts = factsBlock(profile) + (starter ? `\n(No personal stories yet. Experience level: ${profile.years_exp ? `${profile.years_exp} years` : "senior"} in Customer Success. Target companies: AI, SaaS and software in India, the UK and the US.)` : "");
+  const availability = profile.availability ?? {};
+  const facts = factsBlock(profile) + (profile.open_to_work ? `\n\n${careerFacts(availability, profile.target_roles ?? [], profile.target_countries ?? [])}` : "") + (starter ? `\n(No personal stories yet. Experience level: ${profile.years_exp ? `${profile.years_exp} years` : "senior"} in Customer Success. Target companies: AI, SaaS and software in India, the UK and the US.)` : "");
+
+  const [worked, best2] = await Promise.all([whatWorked(userId), bestPosts(userId)]);
 
   // 1. Topics
   const { topics: rawTopics } = await chatJson(TopicsSchema, {
-    system: topicsSystem(starter),
+    system: topicsSystem(starter) + (career ? `\n\n${CAREER_UPDATE_RULES}` : ""),
     messages: [
       {
         role: "user",
-        content: `HIS FACTS\n${facts}\n\nHIS STORIES (id | title | tags | summary)\n${storyPool.map((s) => `${s.id} | ${s.title} | ${s.tags.join(",")} | ${s.body.slice(0, 220)}`).join("\n") || "none yet"}\n\nPILLARS FOR TODAY, in order:\n${chosen.map((p, i) => `${i + 1}. ${p.key}: ${p.name}`).join("\n")}\n\nRECENT TOPICS TO AVOID:\n${recentTopics.map((t) => `- ${t}`).join("\n") || "none"}`,
+        content: `HIS FACTS\n${facts}\n\nHIS STORIES (id | title | tags | summary)\n${storyPool.map((s) => `${s.id} | ${s.title} | ${s.tags.join(",")} | ${s.body.slice(0, 220)}`).join("\n") || "none yet"}\n\nPILLARS FOR TODAY, in order:\n${chosen.map((p, i) => `${i + 1}. ${p.key}: ${p.name}`).join("\n")}\n\nRECENT TOPICS TO AVOID:\n${recentTopics.map((t) => `- ${t}`).join("\n") || "none"}${worked ? `\n\n${worked}` : ""}`,
       },
     ],
     maxTokens: 1200,
@@ -93,14 +109,16 @@ export async function generateDailyPosts(userId: string): Promise<string> {
     select text from voice_samples where user_id = ${userId}
     order by case source when 'edited_post' then 0 when 'linkedin_import' then 1 else 2 end, created_at desc limit 2`) as { text: string }[];
   const storyById = new Map(stories.map((s) => [s.id, s]));
-  const system = writeSystem(o);
+  const system = writeSystem(o) + (career ? `\n\n${CAREER_UPDATE_RULES}` : "") + styleBlock(profile);
   const brief = topics
     .map((t, i) => {
       const s = t.story_id ? storyById.get(t.story_id) : undefined;
       return `TOPIC ${i}\nPillar: ${t.pillar}\nTopic: ${t.topic}\nAngle: ${t.angle}\nFormat: ${t.format}\nOpening hook type: ${t.hook_type}\nStory to use: ${s ? `${s.title}: ${s.body.slice(0, 900)}` : "none (use his achievements and opinions)"}`;
     })
     .join("\n\n");
-  const voiceBlock = voice.length ? `\n\nHOW HE WRITES (match this voice, do not copy):\n${voice.map((v) => `---\n${v.text.slice(0, 700)}`).join("\n")}` : "";
+  const voiceBlock =
+    (voice.length ? `\n\nHOW HE WRITES (match this voice, do not copy):\n${voice.map((v) => `---\n${v.text.slice(0, 700)}`).join("\n")}` : "") +
+    (best2.length ? `\n\nHIS BEST-PERFORMING POSTS SO FAR (learn what made them work: opening, structure, tone; do not repeat their topics):\n${best2.map((t) => `---\n${t.slice(0, 900)}`).join("\n")}` : "");
   const { posts: written } = await chatJson(PostsSchema, {
     system,
     messages: [{ role: "user", content: `HIS FACTS\n${facts}${voiceBlock}\n\nWrite one post for each topic:\n\n${brief}` }],
@@ -122,7 +140,7 @@ export async function generateDailyPosts(userId: string): Promise<string> {
   // 4. Review and pick the best
   let review: Review = await chatJson(ReviewSchema, {
     system: reviewSystem(starter),
-    messages: [{ role: "user", content: `HIS FACTS\n${facts}\n\nPOSTS\n${bodies.map((b, i) => `POST ${i}\n${b}`).join("\n\n")}` }],
+    messages: [{ role: "user", content: `HIS FACTS\n${facts}\n\nPOSTS\n${bodies.map((b, i) => `POST ${i} (pillar: ${topics[i]?.pillar ?? "-"})\n${b}`).join("\n\n")}` }],
     maxTokens: 1200,
   });
   const flagged = review.reviews.filter((r) => bodies[r.index] && !(r.facts_ok && r.positioning_ok && r.no_bait_ok && r.original_ok) && r.issues.length);
@@ -144,7 +162,17 @@ export async function generateDailyPosts(userId: string): Promise<string> {
   for (const i of order) {
     if (!bodies[i]) continue;
     const t = topics[i];
-    const quality = { code: checks[i], review: review.reviews.find((r) => r.index === i) ?? null, time, mode: starter ? "starter" : "personal", personalize_tip: starter ? tips[i] : null };
+    const isCareer = t.pillar === "open_to_work";
+    const psLine = profile.open_to_work && !isCareer ? availabilityLine(availability, profile.target_roles ?? [], profile.target_countries ?? []) : null;
+    const quality = {
+      code: checks[i],
+      review: review.reviews.find((r) => r.index === i) ?? null,
+      time,
+      mode: starter ? "starter" : "personal",
+      personalize_tip: starter ? tips[i] : null,
+      ps_line: psLine,
+      ps_default: !!psLine && i === best,
+    };
     const [row] = await sql`
       insert into posts (run_id, user_id, topic, pillar, format, hook_type, skills_shown, story_id, body, is_best_pick, best_pick_reason, quality, suggested_time, backup_time)
       values (${run.id}, ${userId}, ${t.topic}, ${t.pillar}, ${t.format}, ${t.hook_type}, ${t.skills_shown}, ${t.story_id ?? null}, ${bodies[i]},
