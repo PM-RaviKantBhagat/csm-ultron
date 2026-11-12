@@ -11,7 +11,7 @@ export default function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     <main className="flex min-h-screen items-center justify-center px-4">
       <form action={action} className="card w-full max-w-sm space-y-4">
         <div>
-          <p className="text-sm font-semibold tracking-wide text-accent">CSM Ultron</p>
+          <img src="/csm-ultron-logo.svg" alt="CSM Ultron" className="mb-5 h-auto w-[250px] max-w-full" />
           <h1 className="mt-1 text-xl font-semibold">{isUp ? "Create your account" : "Sign in"}</h1>
         </div>
         {isUp && (
