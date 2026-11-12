@@ -95,6 +95,49 @@ export async function logConversation(form: FormData): Promise<Result> {
   }
 }
 
+
+export async function addNetworkPerson(form: FormData): Promise<Result> {
+  try {
+    const user = await requireUser();
+    const name = clip(form.get("name"), 120);
+    const title = clip(form.get("title"), 160);
+    const company = clip(form.get("company"), 120);
+    const country = clip(form.get("country"), 40);
+    const linkedinUrl = clip(form.get("linkedin_url"), 500);
+    const note = clip(form.get("relevance_note"), 500);
+    if (!name) throw new Error("Add the person's name.");
+    let parsed: URL;
+    try { parsed = new URL(linkedinUrl); } catch { throw new Error("Enter a valid LinkedIn profile URL."); }
+    if (parsed.protocol !== "https:" || !["linkedin.com", "www.linkedin.com"].includes(parsed.hostname) || !parsed.pathname.startsWith("/in/")) throw new Error("Use a public LinkedIn profile URL such as linkedin.com/in/...");
+    const [count] = await sql`select count(*)::int as n from people where user_id = ${user.id} and created_at >= date_trunc('day', now())`;
+    if (Number(count?.n ?? 0) >= 25) throw new Error("You've reached today's 25-profile target. Continue tomorrow.");
+    const [existing] = await sql`select id from people where user_id = ${user.id} and linkedin_url = ${parsed.toString()} limit 1`;
+    if (existing) throw new Error("You've already saved this profile.");
+    await sql`insert into people (user_id,name,title,company,country,linkedin_url,relevance_note) values (${user.id},${name},${title||null},${company||null},${country||null},${parsed.toString()},${note||null})`;
+    revalidatePath("/outreach");
+    return {ok:true,data:null};
+  } catch(e) { return fail(e); }
+}
+
+export async function updateNetworkPersonStatus(id: string, status: string): Promise<Result> {
+  try {
+    const user = await requireUser();
+    if (!["to_connect","request_sent","connected","talking"].includes(status)) throw new Error("Unknown networking status.");
+    await sql`update people set status = ${status} where id = ${id} and user_id = ${user.id}`;
+    revalidatePath("/outreach");
+    return {ok:true,data:null};
+  } catch(e) { return fail(e); }
+}
+
+export async function deleteNetworkPerson(id: string): Promise<Result> {
+  try {
+    const user = await requireUser();
+    await sql`delete from people where id = ${id} and user_id = ${user.id}`;
+    revalidatePath("/outreach");
+    return {ok:true,data:null};
+  } catch(e) { return fail(e); }
+}
+
 export async function updateConversationStatus(id: string, status: string): Promise<Result> {
   try {
     const user = await requireUser();
