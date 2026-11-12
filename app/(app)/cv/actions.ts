@@ -30,7 +30,7 @@ export async function importCv(form: FormData): Promise<Result<{ extracted: CvEx
     await ensureProfile(user.id, user.name);
     const text = await readCvInput(form);
     const data = await chatJson(CvExtractSchema, { system: CV_EXTRACT_SYSTEM, messages: [{ role: "user", content: `CV\n\n${text}` }], maxTokens: 3500 });
-    return { ok: true, data };
+    return { ok: true, data: { extracted: data, sourceText: text } };
   } catch (e) {
     return fail(e);
   }
