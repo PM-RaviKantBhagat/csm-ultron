@@ -1,60 +1,68 @@
 # CSM Ultron
 
-Helps an experienced Customer Success Manager get hired: daily LinkedIn posts in his voice, a voice interview that builds his profile, a LinkedIn audit, job alerts from 100 companies, and a CV builder. Full spec: [PRD.md](PRD.md).
+An AI-powered career growth workspace for experienced Customer Success professionals. The product is organised into exactly three sections:
 
-## Status
+1. **Content Studio** – AI-powered LinkedIn content creation and coaching.
+2. **CV Builder** – One Master CV and unlimited job-specific CVs.
+3. **Network Assistant** – Discover relevant Customer Success professionals and build connections.
 
-| Milestone | What | State |
+The shared profile and AI services personalise all three sections. The first target user is a senior Customer Success professional with approximately 10 years of experience, targeting opportunities in India, the UK and the US.
+
+## Product structure
+
+| Section | Existing capabilities | Planned capabilities |
 | --- | --- | --- |
-| M1 | Login, profile and story bank, voice interview, LinkedIn audit | Built |
-| M2 | Daily posts (3 options, best pick, best time to post), history with results, learning loop | Built |
-| M3 | Creator research, patterns report, news | Planned |
-| Extra | Open to work (weekly career post + toggleable P.S. line), Recruiter conversations (drafts, replies, log linked to posts), CV import, Apply (fit verdict, tailored CV, cover letter, Word/PDF) | Built |
-| M4 | Jobs board (polled every 3 hours) | Jobs server built in `mcp/jobs`; app screen planned |
+| Content Studio | Daily LinkedIn post generation (three options and a recommended pick), post history, LinkedIn profile/content audit, voice interview and career story bank | Creator research, current CSM topic research, content pattern insights and improved performance learning |
+| CV Builder | Master profile/CV import, job-specific CV tailoring, fit assessment, cover letter and document export | Multiple saved CV versions, version history and stronger role-specific tailoring |
+| Network Assistant | Recruiter conversation drafts, reply assistance and outreach tracking | CSM professional discovery, network recommendations, CSM job discovery, hiring-manager research and verified business email discovery |
 
-## Stack (all free)
+The exact section names above must be used in the application navigation, dashboard and product documentation. Do not introduce additional top-level product sections. Related features belong inside one of these three sections.
 
-Next.js 16 on Vercel Hobby · Neon Postgres + Neon Auth · Groq (gpt-oss-120b, picked automatically from available models) through a swappable AI layer · browser speech-to-text · Vercel Cron for the daily posts (06:30 IST) · GitHub Actions for 3-hourly job polling (M4).
+## Current implementation status
+
+| Capability | State |
+| --- | --- |
+| Login, profile and story bank | Built |
+| Voice interview | Built |
+| LinkedIn audit/import | Built |
+| Daily posts (3 options, best pick, suggested posting time) | Built |
+| Post history and learning loop | Built |
+| Recruiter conversations and outreach drafts | Built |
+| CV import and job-specific tailoring | Built |
+| Creator research and patterns report | Planned |
+| CSM professional discovery | Planned |
+| Job and hiring intelligence | Partially built in jobs service; app experience to verify |
+| Hiring contact and business email discovery | Planned |
+
+## Stack
+
+Next.js 16 on Vercel · Neon Postgres + Neon Auth · Groq through a swappable AI layer · browser speech-to-text · Vercel Cron for daily post generation · GitHub Actions for job polling.
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in the values
-npm run dev                  # http://localhost:3000
-npm test                     # app tests
-npm run test:jobs            # jobs MCP server tests
+cp .env.example .env.local
+npm run dev
+npm test
+npm run test:jobs
 ```
 
 ## Database
 
-Migrations live in `db/migrations` and are already applied to the Neon project `csm-ultron`. To apply them to a new database, run each file in order in the Neon SQL editor.
+Migrations live in `db/migrations`. Apply them in order to a new Neon database using the Neon SQL editor.
 
 ## Deploy
 
-Vercel builds every push to `main`. Environment variables are listed in `.env.example`; set them in Vercel → Project → Settings → Environment Variables.
+Vercel builds on pushes to the configured production branch. Configure the environment variables from `.env.example` in Vercel before deploying.
 
-## Switching AI provider
+## Product principles
 
-Set `AI_PROVIDER` (`groq`, `openrouter`, `xai`, `anthropic`) and that provider's key in Vercel, then redeploy. Optional `AI_MODEL` overrides the default model.
-
-## How the daily posts work
-
-1. **06:30 IST** (Vercel Cron; Hobby runs it within that hour) `/api/cron/daily-run` writes posts for every user who has none today. "Write today's posts now" on the Today screen does the same on demand.
-2. Learning weights are refreshed from his picks, edits and post results (`lib/learning.ts`).
-3. Three pillars are chosen to keep the mix near the targets (`lib/pillars.ts`).
-4. The AI plans three topics from his real stories, then writes all three posts in one call (`prompts/posts.ts`).
-5. Code checks (`lib/quality.ts`): reading ease 60+, sentences under 15 words, banned words, length, hashtags, emoji. Failures are rewritten (up to 2 rounds).
-6. An AI reviewer checks facts, originality, senior tone and bait, and picks the best post.
-7. Best time to post (`lib/posting-time.ts`): default weekday slots for his main audience (India 9:00 / 13:00 IST, UK 8:30 / 12:30 London, US 8:30 / 12:00 New York, all shown in IST), moving to his own best hours after 3+ posts at an hour. Weekends are flagged.
-
-## Learning loop (what makes posts better over time)
-
-| Signal | Where it comes from | What it changes |
-| --- | --- | --- |
-| Recruiter conversation started by a post | Recruiters page, "Did one of your posts start this?" | Strongest signal: that post's pillar, format, hook and hour get more weight; the post becomes an example for new drafts |
-| Post numbers | History page | Career-weighted score (recruiter messages ≫ profile visits ≫ comments ≫ likes) updates the weights |
-| Which option he publishes or skips | Today page | Small nudge to pillar and format weights |
-| His edits before publishing | "I posted this" | AI turns the edits into style rules added to every writing prompt |
-| His published text | "I posted this" | Becomes a voice sample |
-| Best time | Post hour + results | After 3+ posts at an hour, the suggested time moves there |
+- The Content Studio is the primary daily-use experience.
+- Writing must use simple, conversational English with minimal jargon.
+- Content must be original and grounded in the candidate's actual experience.
+- Career outcomes (recruiter conversations and interviews) matter more than vanity engagement.
+- Network and hiring recommendations must be relevant to Customer Success roles.
+- Show source and freshness information for researched data.
+- Never fabricate jobs, contacts, email addresses, engagement metrics or candidate achievements.
+- Do not automate LinkedIn actions or send emails without explicit user action.
