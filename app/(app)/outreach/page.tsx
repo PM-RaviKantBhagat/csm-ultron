@@ -6,7 +6,7 @@ import OutreachClient from "./OutreachClient";
 
 export default async function OutreachPage() {
   const user = await requireUser();
-  const [profile, posts, convos] = await Promise.all([
+  const [profile, posts, convos, people] = await Promise.all([
     getProfile(user.id),
     sql`select id, topic, published_at from posts where user_id = ${user.id} and status = 'published' order by published_at desc limit 30`,
     sql`
