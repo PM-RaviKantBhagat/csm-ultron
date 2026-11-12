@@ -60,7 +60,7 @@ export function cvDocument(cv: TailoredCv, c: Contact): Document {
   for (const e of cv.experience) {
     children.push(
       new Paragraph({
-        keepWithNext: true,
+        keepNext: true,
         spacing: { before: 80, after: 18 },
         tabStops: [{ type: TabStopType.RIGHT, position: TabStopPosition.MAX }],
         children: [
