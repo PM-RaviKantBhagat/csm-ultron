@@ -1,8 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth/server";
 
 export async function GET(request: Request) {
+  await requireUser();
   const clientId = process.env.LINKEDIN_CLIENT_ID;
   if (!clientId) return NextResponse.redirect(new URL("/outreach?linkedin=not_configured", request.url));
   const state = randomBytes(24).toString("hex");
