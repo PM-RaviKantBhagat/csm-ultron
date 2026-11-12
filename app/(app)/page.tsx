@@ -18,7 +18,7 @@ export default async function Home() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Hi {firstName}</h1>
-        <p className="mt-1 text-muted">{stories.length ? "Your profile feeds every post. More stories means better posts." : "Set up your profile first. Daily posts are written only from your real stories and numbers."}</p>
+        <p className="mt-1 text-muted">{stories.length ? "Your profile feeds every post. More stories means better posts." : "Daily posts start right away as starter posts. Add your stories with Talk to Ultron, whenever you have 10 minutes, to make them personal."}</p>
       </div>
 
       <section className="card">

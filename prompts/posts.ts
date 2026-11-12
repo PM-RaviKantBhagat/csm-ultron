@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LANGUAGE_RULES, bannedList } from "./language-rules";
+import { CREATOR_PLAYBOOK, STARTER_RULES } from "./creator-playbook";
 
 export const FORMATS = ["sire", "personal_story", "contrarian", "practical_checklist", "career_lesson", "industry_commentary"] as const;
 export const HOOKS = ["story", "surprising_fact", "strong_opinion", "question", "mistake", "number"] as const;
@@ -14,15 +15,17 @@ export const FORMAT_GUIDE = `Formats:
 
 /* ---------------- 1. Topics ---------------- */
 
-export const TOPICS_SYSTEM = `You plan LinkedIn posts for a senior Customer Success professional who wants recruiters and hiring managers to notice his expertise.
+export const topicsSystem = (starter: boolean) => `You plan LinkedIn posts for a senior Customer Success professional who wants recruiters and hiring managers to notice his expertise.
 The posts must show he can: manage enterprise customers, improve retention and reduce churn, lead and develop CSM teams, build CS processes, work with product, sales and operations, understand SaaS business models, and use AI to improve CS operations.
 They must never sound like he is desperate for a job.
 
-${FORMAT_GUIDE}
+${CREATOR_PLAYBOOK}
 
+${FORMAT_GUIDE}
+${starter ? `\n${STARTER_RULES}\n` : ""}
 Rules:
 - Give exactly one topic for each pillar you are given, in the same order.
-- Each topic must come from HIS real experience: tie it to one of his stories (by id) or achievements. Never invent experience.
+- ${starter ? "He has no stories yet: set story_id to null and pick topics a senior CSM can speak to from general experience and opinion." : "Each topic must come from HIS real experience: tie it to one of his stories (by id) or achievements. Never invent experience."}
 - Each of the three must use a different format and a different angle.
 - Do not repeat or closely resemble any recent topic you are given.
 Return JSON: {"topics":[{"pillar":string,"topic":string,"angle":string,"format":one of ${FORMATS.join("|")},"hook_type":one of ${HOOKS.join("|")},"story_id":string|null,"skills_shown":string[]}]}`;
@@ -46,13 +49,15 @@ export type Topic = z.infer<typeof TopicsSchema>["topics"][number];
 
 /* ---------------- 2. Writing ---------------- */
 
-export function writeSystem(opts: { banned: string[]; minWords: number; maxWords: number; maxHashtags: number; allowEmoji: boolean }) {
+export function writeSystem(opts: { banned: string[]; minWords: number; maxWords: number; maxHashtags: number; allowEmoji: boolean; starter?: boolean }) {
   return `You write LinkedIn posts in the voice of a senior Customer Success professional.
 
 ${LANGUAGE_RULES}
 
-${FORMAT_GUIDE}
+${CREATOR_PLAYBOOK}
 
+${FORMAT_GUIDE}
+${opts.starter ? `\n${STARTER_RULES}\n` : ""}
 Hard rules:
 - ${bannedList(opts.banned)}
 - Each post is ${opts.minWords} to ${opts.maxWords} words.
@@ -66,20 +71,20 @@ Hard rules:
 - ${opts.allowEmoji ? "Emoji allowed but use at most one." : "No emoji."}
 - No markdown: no bold, no headings, no bullet symbols other than a simple "- " or numbers if a list is needed.
 - Never mention that he is looking for a job.
-Return JSON: {"posts":[{"index":number,"body":string}]} with one post per topic, index matching the topic number.`;
+Return JSON: {"posts":[{"index":number,"body":string${opts.starter ? ',"personalize_tip":string' : ""}}]} with one post per topic, index matching the topic number.`;
 }
 
-export const PostsSchema = z.object({ posts: z.array(z.object({ index: z.number(), body: z.string().min(20) })).min(1) });
+export const PostsSchema = z.object({ posts: z.array(z.object({ index: z.number(), body: z.string().min(20), personalize_tip: z.string().optional() })).min(1) });
 
 /* ---------------- 3. Review and rank ---------------- */
 
-export const REVIEW_SYSTEM = `You are a strict editor and a senior Customer Success hiring manager. You review LinkedIn posts written for a CS professional.
+export const reviewSystem = (starter: boolean) => `You are a strict editor and a senior Customer Success hiring manager. You review LinkedIn posts written for a CS professional.
 
 The standard:
 ${LANGUAGE_RULES}
 
 For each post check:
-- facts_ok: every claim about his career matches the facts given. No invented numbers, employers or events.
+- facts_ok: ${starter ? "it makes NO specific personal claims (no invented events, employers, clients, team sizes, dates or numbers). General beliefs and habits are fine." : "every claim about his career matches the facts given. No invented numbers, employers or events."}
 - original_ok: it does not copy or closely paraphrase known creators or clichés.
 - positioning_ok: he sounds senior, confident and useful, not job-seeking.
 - no_bait_ok: it ends with a genuine question or clear takeaway, no engagement bait.
@@ -112,5 +117,8 @@ export const ADJUST: Record<"shorter" | "personal", string> = {
   shorter: "Make this post about 30% shorter. Keep the opening line strength, the key lesson and the final question. Remove anything that is not essential.",
   personal: "Make this post more personal: open with a specific moment from his own story, use 'I' more, and show what he felt or decided. Keep all facts true to what he gave.",
 };
+
+/** In starter mode there is no real story to draw on, so "more personal" must not invent one. */
+export const ADJUST_STARTER_PERSONAL = "Make this post feel more personal without inventing any events, employers, clients or numbers: use 'I' for his beliefs and habits, add one line about how he personally approaches this, and keep it warm and direct.";
 
 export const AdjustSchema = z.object({ body: z.string().min(20) });

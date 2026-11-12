@@ -5,7 +5,7 @@ import { choosePillars, type Pillar } from "./pillars";
 import { codeChecksPass, codeIssues, runCodeChecks, similarity, type CodeChecks } from "./quality";
 import { suggestPostTimes, todayIST, type Audience, type HourWeight } from "./posting-time";
 import { refreshWeights, loadWeights } from "./learning-db";
-import { ADJUST, AdjustSchema, PostsSchema, REVIEW_SYSTEM, REWRITE_INSTRUCTIONS, ReviewSchema, TOPICS_SYSTEM, TopicsSchema, writeSystem, type Review, type Topic } from "@/prompts/posts";
+import { ADJUST, ADJUST_STARTER_PERSONAL, AdjustSchema, PostsSchema, REWRITE_INSTRUCTIONS, ReviewSchema, reviewSystem, topicsSystem, TopicsSchema, writeSystem, type Review, type Topic } from "@/prompts/posts";
 
 interface StoryRow {
   id: string;
@@ -48,9 +48,9 @@ export async function generateDailyPosts(userId: string): Promise<string> {
   const profile = await getProfile(userId);
   if (!profile) throw new NotEnoughProfileError("Set up your profile first.");
   const stories = (await sql`select id, title, body, tags, last_used_at from stories where user_id = ${userId} order by created_at desc`) as StoryRow[];
-  if (stories.length === 0 && (profile.achievements ?? []).length === 0) {
-    throw new NotEnoughProfileError("Add a few real stories or achievements first (Talk to Ultron is the quickest way). Posts are only written from your real experience.");
-  }
+  // Starter mode: no stories or achievements yet. Posts are built from opinions, frameworks and
+  // industry practice, never from invented experience, and each comes with a tip on what to personalise.
+  const starter = stories.length === 0 && (profile.achievements ?? []).length === 0;
 
   await refreshWeights(userId, (profile.primary_audience ?? "IN") as Audience);
   const weights = await loadWeights(userId);
@@ -66,12 +66,12 @@ export async function generateDailyPosts(userId: string): Promise<string> {
   const fresh = stories.filter((s) => !s.last_used_at || Date.now() - Date.parse(s.last_used_at) > 14 * 86400_000);
   const storyPool = (fresh.length >= 3 ? fresh : stories).slice(0, 15);
   const banned = ((await sql`select phrase from banned_phrases`) as { phrase: string }[]).map((r) => r.phrase);
-  const o = opts(profile, banned);
-  const facts = factsBlock(profile);
+  const o = { ...opts(profile, banned), starter };
+  const facts = factsBlock(profile) + (starter ? `\n(No personal stories yet. Experience level: ${profile.years_exp ? `${profile.years_exp} years` : "senior"} in Customer Success. Target companies: AI, SaaS and software in India, the UK and the US.)` : "");
 
   // 1. Topics
   const { topics: rawTopics } = await chatJson(TopicsSchema, {
-    system: TOPICS_SYSTEM,
+    system: topicsSystem(starter),
     messages: [
       {
         role: "user",
@@ -108,6 +108,7 @@ export async function generateDailyPosts(userId: string): Promise<string> {
     temperature: 0.75,
   });
   const bodies = topics.map((_, i) => written.find((w) => w.index === i)?.body ?? written[i]?.body ?? "");
+  const tips = topics.map((_, i) => written.find((w) => w.index === i)?.personalize_tip ?? written[i]?.personalize_tip ?? null);
 
   // 3. Code checks, rewrite failures (max 2 rounds)
   let checks = bodies.map((b) => runCodeChecks(b, o));
@@ -120,7 +121,7 @@ export async function generateDailyPosts(userId: string): Promise<string> {
 
   // 4. Review and pick the best
   let review: Review = await chatJson(ReviewSchema, {
-    system: REVIEW_SYSTEM,
+    system: reviewSystem(starter),
     messages: [{ role: "user", content: `HIS FACTS\n${facts}\n\nPOSTS\n${bodies.map((b, i) => `POST ${i}\n${b}`).join("\n\n")}` }],
     maxTokens: 1200,
   });
@@ -143,7 +144,7 @@ export async function generateDailyPosts(userId: string): Promise<string> {
   for (const i of order) {
     if (!bodies[i]) continue;
     const t = topics[i];
-    const quality = { code: checks[i], review: review.reviews.find((r) => r.index === i) ?? null, time };
+    const quality = { code: checks[i], review: review.reviews.find((r) => r.index === i) ?? null, time, mode: starter ? "starter" : "personal", personalize_tip: starter ? tips[i] : null };
     const [row] = await sql`
       insert into posts (run_id, user_id, topic, pillar, format, hook_type, skills_shown, story_id, body, is_best_pick, best_pick_reason, quality, suggested_time, backup_time)
       values (${run.id}, ${userId}, ${t.topic}, ${t.pillar}, ${t.format}, ${t.hook_type}, ${t.skills_shown}, ${t.story_id ?? null}, ${bodies[i]},
@@ -176,13 +177,14 @@ export async function adjustPost(userId: string, postId: string, kind: keyof typ
   if (!post) throw new Error("Post not found.");
   const profile = (await getProfile(userId))!;
   const banned = ((await sql`select phrase from banned_phrases`) as { phrase: string }[]).map((r) => r.phrase);
-  const o = opts(profile, banned);
+  const starter = post.quality?.mode === "starter";
+  const o = { ...opts(profile, banned), starter };
   const story = post.story_id ? (await sql`select title, body from stories where id = ${post.story_id}`)[0] : null;
   const current = post.final_body ?? post.body;
   const minWords = kind === "shorter" ? Math.max(60, Math.round(o.minWords * 0.6)) : o.minWords;
   const { body } = await chatJson(AdjustSchema, {
     system: writeSystem({ ...o, minWords }) + `\nReturn JSON: {"body": string}`,
-    messages: [{ role: "user", content: `HIS FACTS\n${factsBlock(profile)}\n${story ? `\nSTORY: ${story.title}: ${story.body}` : ""}\n\nPOST\n${current}\n\nTASK: ${ADJUST[kind]}` }],
+    messages: [{ role: "user", content: `HIS FACTS\n${factsBlock(profile)}\n${story ? `\nSTORY: ${story.title}: ${story.body}` : ""}\n\nPOST\n${current}\n\nTASK: ${starter && kind === "personal" ? ADJUST_STARTER_PERSONAL : ADJUST[kind]}` }],
     maxTokens: 900,
   });
   const code = runCodeChecks(body, { ...o, minWords });

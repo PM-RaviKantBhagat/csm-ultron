@@ -4,6 +4,8 @@ Defaults chosen while building, so future work stays consistent. Newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-11-12 | **Starter posts** when he has no stories yet: opinions, frameworks and industry takes, never invented events or numbers, each with a "make it yours" tip | He can do the interview later; fabricated experience would hurt credibility with recruiters |
+| 2026-11-12 | Creator playbook (`prompts/creator-playbook.ts`) in every post prompt until Milestone 3 creator research exists | Best practices of top CS writers, written as our own guidance, no copied text |
 | 2026-11-12 | Daily posts via **Vercel Cron** once a day (01:00 UTC = 06:30 IST); job polling stays on GitHub Actions | Hobby allows one daily cron, which is all the post run needs |
 | 2026-11-12 | Three posts are written in one AI call, reviewed and ranked in one call | Keeps a daily run to 3–5 calls, inside Groq's free per-minute limits; the AI layer waits and retries on rate limits |
 | 2026-11-12 | Best-time defaults: IN 9:00/13:00 IST, UK 8:30/12:30 London, US 8:30/12:00 New York; learned hours need 3+ posts | Starting guesses, replaced by his own results |

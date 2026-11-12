@@ -38,11 +38,15 @@ export default function TodayClient({ posts, runAt, time, audience }: { posts: P
         <div className="card space-y-3">
           <h2 className="font-semibold">No posts yet today</h2>
           <p className="text-sm text-muted">They are written automatically every morning around 6:30–7:30 am IST. You can also write them now. It takes about a minute.</p>
+          <p className="text-sm text-muted">No stories in your profile yet? You still get <b>starter posts</b> built from your views and proven Customer Success practice, with a tip on what real detail to add. They switch to your own stories once you do the interview.</p>
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
           <button className="btn" onClick={generate} disabled={pending}>{pending ? "Writing your posts… (about a minute)" : "Write today’s posts now"}</button>
         </div>
       ) : (
         <>
+          {posts.some((p) => p.quality?.mode === "starter") && (
+            <p className="rounded-lg border border-line px-4 py-2 text-sm text-muted">These are starter posts: no personal stories are used yet, and nothing is made up. A 10-minute <a className="text-accent underline" href="/interview">Talk to Ultron</a> session makes them much more personal.</p>
+          )}
           {published && <p className="rounded-lg bg-accent-soft px-4 py-2 text-sm text-accent">Nice. You published today’s post. Add its numbers in History in a day or two so Ultron learns what works.</p>}
           <div className="space-y-4">
             {posts.map((p) => (
@@ -131,6 +135,7 @@ function PostCard({ post }: { post: PostView }) {
         {post.is_best_pick && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-ink">Best pick</span>}
         <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">{post.pillar_name ?? post.pillar}</span>
         {post.format && <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">{FORMAT_LABEL[post.format] ?? post.format}</span>}
+        {post.quality?.mode === "starter" && <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs text-warn">Starter post</span>}
         {post.status === "published" && <span className="ml-auto text-xs font-medium text-accent">Published</span>}
         {post.status === "skipped" && <span className="ml-auto text-xs text-muted">Skipped</span>}
       </header>
@@ -142,6 +147,9 @@ function PostCard({ post }: { post: PostView }) {
         <p className="whitespace-pre-line leading-relaxed">{text}</p>
       )}
 
+      {post.quality?.personalize_tip && post.status === "draft" && (
+        <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">Make it yours: {post.quality.personalize_tip}</p>
+      )}
       {post.skills_shown?.length > 0 && <p className="text-xs text-muted">Shows recruiters: {post.skills_shown.join(" · ")}</p>}
       <ul className="flex flex-wrap gap-2">
         {badges.map((b) => (
