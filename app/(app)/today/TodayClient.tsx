@@ -80,7 +80,10 @@ export default function TodayClient({ posts, runAt, time, audience, latest, init
         <div className="grid gap-2 sm:grid-cols-2">
           {STYLE_OPTIONS.map((option) => <button key={option.value} type="button" onClick={() => setContentStyle(option.value)} aria-pressed={contentStyle === option.value} className={`rounded-xl border p-3 text-left transition ${contentStyle === option.value ? "border-accent bg-accent-soft ring-1 ring-accent" : "border-line bg-white hover:border-accent"}`}><span className="block text-sm font-semibold text-ink">{option.label}</span><span className="mt-1 block text-xs leading-relaxed text-muted">{option.detail}</span></button>)}
         </div>
-        <p className="text-xs text-muted">Your choice is saved as the preference for this generation. You can change it any time.</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+          <p className="text-xs text-muted">Generate and every rewrite will follow: <b>{STYLE_OPTIONS.find((s) => s.value === contentStyle)?.label}</b>.</p>
+          <button className="btn" onClick={generate} disabled={pending || running}>{pending ? "Starting…" : running ? "Generating…" : "Generate"}</button>
+        </div>
       </section>
       {status}
 
@@ -90,7 +93,7 @@ export default function TodayClient({ posts, runAt, time, audience, latest, init
           <p className="text-sm text-muted">They are written automatically every morning around 6:30–7:30 am IST. You can also write them now. It takes about a minute.</p>
           <p className="text-sm text-muted">No stories in your profile yet? You still get <b>starter posts</b> built from your views and proven Customer Success practice, with a tip on what real detail to add. They switch to your own stories once you do the interview.</p>
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
-          <button className="btn" onClick={generate} disabled={pending}>{pending ? "Starting…" : "Write today’s posts now"}</button>
+          <button className="btn" onClick={generate} disabled={pending}>{pending ? "Starting…" : "Generate"}</button>
         </div>
       ) : posts.length === 0 ? null : (
         <>
@@ -105,7 +108,7 @@ export default function TodayClient({ posts, runAt, time, audience, latest, init
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
             <span>Written {runAt ? new Date(runAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }) : ""} IST.</span>
-            <button className="text-accent underline disabled:opacity-50" onClick={generate} disabled={pending || running}>{running ? "Writing…" : "Write three new options"}</button>
+            <button className="text-accent underline disabled:opacity-50" onClick={generate} disabled={pending || running}>{running ? "Writing…" : "Generate again"}</button>
           </div>
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         </>
@@ -235,6 +238,7 @@ ${psLine}` : text);
           ) : (
             <button className="btn-ghost" onClick={() => setEditing(true)}>Edit</button>
           )}
+          <button className="btn-ghost" disabled={pending} onClick={() => start(async () => { setError(null); const r = await adjust(post.id, "rewrite"); if (r.ok) setText(r.data.body); else setError(r.error); })}>Rewrite</button>
           <button className="btn-ghost" disabled={pending} onClick={() => start(async () => { setError(null); const r = await adjust(post.id, "shorter"); if (r.ok) setText(r.data.body); else setError(r.error); })}>Shorter</button>
           <button className="btn-ghost" disabled={pending} onClick={() => start(async () => { setError(null); const r = await adjust(post.id, "personal"); if (r.ok) setText(r.data.body); else setError(r.error); })}>More personal</button>
           <button className="btn-ghost" onClick={() => setPublishing((v) => !v)}>I posted this</button>
