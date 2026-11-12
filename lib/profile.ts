@@ -47,7 +47,7 @@ export async function listStories(userId: string): Promise<Story[]> {
   return (await sql`select id, title, body, tags, source, times_used, created_at from stories where user_id = ${userId} order by created_at desc`) as Story[];
 }
 
-/** How complete the profile is, for the dashboard. Stories matter most for posts. */
+/** How complete the profile is, for the dashboard. */
 export function completeness(p: Profile | null, storyCount: number) {
   const checks = [
     { label: "Name and title", done: !!(p?.name && p?.title) },
@@ -95,6 +95,7 @@ export async function applyExtracted(userId: string, x: Extracted, source: "inte
     where user_id = ${userId}`;
 
   for (const s of x.stories) {
+    if (!s.body.trim()) continue;
     await sql`insert into stories (user_id, title, body, tags, source) values (${userId}, ${s.title}, ${s.body}, ${s.tags}, ${source})`;
   }
 }

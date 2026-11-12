@@ -12,7 +12,7 @@ Rules:
 - "career_history": every role, newest first, with company, role, years (e.g. "2022–2025") and one-line notes with scope (team size, ARR, markets).
 - "achievements": one line each, results-first, with the number. 5-10 items.
 - "opinions": only beliefs the CV states or clearly shows (e.g. "Customer Success is a growth lever, not a cost centre"). 0-4 items.
-- "stories": 6-10 post-ready stories built from his CV bullets. Each: a short title and a 3-5 sentence body in first person, simple English, describing the situation, what he did, and the result using only the CV's facts. Do not invent scenes, dialogue or feelings. Tags from: churn, retention, onboarding, renewal, escalation, expansion, leadership, hiring, process, ai, cross_functional, enterprise, lesson.
+- "stories": 6-10 post-ready stories built from his CV bullets. Every story MUST include title, body, and tags. Never omit body. Each body: a 3-5 sentence first-person summary using only the CV facts. If a bullet cannot support a complete story, omit that story instead of returning an incomplete object. Do not invent scenes, dialogue or feelings.
 - "client_names": customer brand names mentioned in the CV (not his employers).
 - "avoid_topics" and "banned_names": leave empty.
 Return JSON:

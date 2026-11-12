@@ -23,6 +23,7 @@ How to interview:
 export const EXTRACT_SYSTEM = `You turn an interview transcript into structured career data for a Customer Success professional.
 Rules:
 - Only include facts he actually stated. Never invent or round up numbers. If a number was an estimate, add "(approx.)".
+- For every story object, ALWAYS include all three keys: "title", "body", and "tags". Never omit "body". If the transcript has no usable detail for a story, do not include that story.
 - Write story bodies in his voice, first person, simple English, 3 to 6 short sentences: situation, what he did, result.
 - Leave a field empty rather than guessing.
 Return a JSON object with exactly these keys:
@@ -56,6 +57,8 @@ export const ExtractSchema = z.object({
     avoid_topics: z.array(z.string()).default([]),
     banned_names: z.array(z.string()).default([]),
   }),
-  stories: z.array(z.object({ title: z.string(), body: z.string(), tags: z.array(z.string()).default([]) })).default([]),
+  // Some models omit body for an individual story. Accept it as empty, then skip that
+  // incomplete story at persistence time rather than failing the entire extraction.
+  stories: z.array(z.object({ title: z.string(), body: z.string().default(""), tags: z.array(z.string()).default([]) })).default([]),
 });
 export type Extracted = z.infer<typeof ExtractSchema>;
