@@ -25,7 +25,23 @@ interface CallOpts {
   temperature?: number;
 }
 
-function openAICompatible(baseUrl: string): Provider["call"] {
+/** Models we prefer, best first. Groq retires models often, so the app checks what is actually available. */
+const GROQ_PREFERRED = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"];
+const modelCache = new Map<string, string>();
+
+/** Ask the provider which models exist and pick the first preferred one that is available. */
+export async function pickAvailableModel(baseUrl: string, key: string, preferred: string[], fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  const res = await fetchImpl(`${baseUrl}/models`, { headers: { Authorization: `Bearer ${key}` } });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const ids = new Set<string>((data.data ?? []).filter((m: any) => m.active !== false).map((m: any) => m.id));
+  return preferred.find((m) => ids.has(m)) ?? null;
+}
+
+/** Reasoning models (gpt-oss) spend tokens thinking; keep that short and leave room for the answer. */
+const isReasoning = (model: string) => /gpt-oss|qwen3/i.test(model);
+
+function openAICompatible(baseUrl: string, preferred: string[] = []): Provider["call"] {
   const send = (key: string, body: object) =>
     fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
@@ -33,17 +49,39 @@ function openAICompatible(baseUrl: string): Provider["call"] {
       body: JSON.stringify(body),
     });
   return async ({ key, model, system, messages, json, maxTokens, temperature }) => {
-    const base = { model, messages: [{ role: "system", content: system }, ...messages], max_tokens: maxTokens ?? 1500, temperature: temperature ?? 0.7 };
-    let res = await send(key, json ? { ...base, response_format: { type: "json_object" } } : base);
+    const pinned = !!process.env.AI_MODEL;
+    let useModel = (!pinned && modelCache.get(baseUrl)) || model;
+    const build = (m: string, withJson: boolean) => ({
+      model: m,
+      messages: [{ role: "system", content: system }, ...messages],
+      max_tokens: (maxTokens ?? 1500) + (isReasoning(m) ? 1200 : 0),
+      temperature: temperature ?? 0.7,
+      ...(/gpt-oss/i.test(m) ? { reasoning_effort: "low" } : {}),
+      ...(withJson ? { response_format: { type: "json_object" } } : {}),
+    });
+
+    let res = await send(key, build(useModel, !!json));
+    // The model was retired: find one that exists and try again (unless the owner pinned AI_MODEL).
+    if (res.status === 404 && !pinned && preferred.length) {
+      const text = await res.text();
+      if (!/model_not_found|does not exist/i.test(text)) throw new AIError(404, text);
+      const next = await pickAvailableModel(baseUrl, key, preferred.filter((m) => m !== useModel));
+      if (!next) throw new AIError(404, text);
+      console.warn("ai:model-switch", useModel, "->", next);
+      modelCache.set(baseUrl, next);
+      useModel = next;
+      res = await send(key, build(useModel, !!json));
+    }
     if (!res.ok && json && res.status === 400) {
       // Groq rejects replies its JSON validator dislikes ("json_validate_failed"); retry as plain text,
       // the caller extracts the JSON itself.
       const text = await res.text();
       if (!/json_validate_failed|response_format/i.test(text)) throw new AIError(res.status, text);
-      res = await send(key, base);
+      res = await send(key, build(useModel, false));
     }
     if (!res.ok) throw new AIError(res.status, await res.text(), retryAfter(res));
     const data = await res.json();
+    if (!pinned) modelCache.set(baseUrl, useModel);
     return data.choices?.[0]?.message?.content ?? "";
   };
 }
@@ -66,7 +104,7 @@ const anthropicCall: Provider["call"] = async ({ key, model, system, messages, j
 };
 
 const PROVIDERS: Record<string, Provider> = {
-  groq: { name: "Groq", keyEnv: "GROQ_API_KEY", defaultModel: "llama-3.3-70b-versatile", call: openAICompatible("https://api.groq.com/openai/v1") },
+  groq: { name: "Groq", keyEnv: "GROQ_API_KEY", defaultModel: GROQ_PREFERRED[0], call: openAICompatible("https://api.groq.com/openai/v1", GROQ_PREFERRED) },
   openrouter: { name: "OpenRouter", keyEnv: "OPENROUTER_API_KEY", defaultModel: "meta-llama/llama-3.3-70b-instruct:free", call: openAICompatible("https://openrouter.ai/api/v1") },
   xai: { name: "xAI", keyEnv: "XAI_API_KEY", call: openAICompatible("https://api.x.ai/v1") },
   anthropic: { name: "Anthropic", keyEnv: "ANTHROPIC_API_KEY", defaultModel: "claude-sonnet-5-5", call: anthropicCall },

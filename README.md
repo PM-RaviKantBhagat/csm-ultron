@@ -14,7 +14,7 @@ Helps an experienced Customer Success Manager get hired: daily LinkedIn posts in
 
 ## Stack (all free)
 
-Next.js 16 on Vercel Hobby · Neon Postgres + Neon Auth · Groq (Llama 3.3 70B) through a swappable AI layer · browser speech-to-text · Vercel Cron for the daily posts (06:30 IST) · GitHub Actions for 3-hourly job polling (M4).
+Next.js 16 on Vercel Hobby · Neon Postgres + Neon Auth · Groq (gpt-oss-120b, picked automatically from available models) through a swappable AI layer · browser speech-to-text · Vercel Cron for the daily posts (06:30 IST) · GitHub Actions for 3-hourly job polling (M4).
 
 ## Run locally
 

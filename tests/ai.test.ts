@@ -49,7 +49,8 @@ test("Groq call shape and JSON retry", async () => {
   const r = await chatJson(z.object({ n: z.number() }), { system: "sys", messages: [{ role: "user", content: "go" }] });
   assert.equal(r.n, 3);
   assert.equal(bodies.length, 2);
-  assert.equal(bodies[0].model, "llama-3.3-70b-versatile");
+  assert.equal(bodies[0].model, "openai/gpt-oss-120b");
+  assert.equal(bodies[0].reasoning_effort, "low");
   assert.equal(bodies[0].messages[0].role, "system");
   assert.deepEqual(bodies[0].response_format, { type: "json_object" });
   assert.equal(bodies[1].messages.at(-1).role, "user");
@@ -86,4 +87,23 @@ test("Groq json_validate_failed falls back to plain text", async () => {
   assert.equal(r.n, 7);
   assert.equal(bodies.length, 2);
   assert.equal(bodies[1].response_format, undefined);
+});
+
+test("retired model: picks an available one from the provider's list and retries", async () => {
+  process.env.GROQ_API_KEY = "gsk_test";
+  const seen: string[] = [];
+  globalThis.fetch = (async (url: any, init: any) => {
+    const u = String(url);
+    if (u.endsWith("/models")) return new Response(JSON.stringify({ data: [{ id: "qwen/qwen3.8-27b", active: true }, { id: "whisper-large-v3", active: true }] }), { status: 200 });
+    const b = JSON.parse(init.body);
+    seen.push(b.model);
+    if (b.model === "openai/gpt-oss-120b") return new Response(JSON.stringify({ error: { code: "model_not_found", message: "The model does not exist" } }), { status: 404 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "hello" } }] }), { status: 200 });
+  }) as typeof fetch;
+  // A fresh module instance so the model cache starts empty.
+  const fresh = await import("../lib/ai.ts?retired=" + Date.now());
+  assert.equal(await fresh.chat({ system: "s", messages: [{ role: "user", content: "hi" }] }), "hello");
+  assert.deepEqual(seen, ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"]);
+  assert.equal(await fresh.chat({ system: "s", messages: [{ role: "user", content: "again" }] }), "hello");
+  assert.equal(seen.at(-1), "qwen/qwen3.8-27b", "remembers the working model");
 });
