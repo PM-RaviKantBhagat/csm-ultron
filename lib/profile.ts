@@ -19,6 +19,7 @@ export interface Profile {
   open_to_work: boolean;
   availability: import("./open-to-work").Availability;
   style_notes: string[];
+  linkedin_sub: string | null;
   cv_text: string | null;
   cv_imported_at: string | null;
 }
