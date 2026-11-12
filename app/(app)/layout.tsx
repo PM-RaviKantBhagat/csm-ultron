@@ -70,6 +70,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </header>
           {!ai.configured && <div className="border-b border-amber-200 bg-amber-50 px-5 py-2 text-xs text-amber-800">AI is not set up yet: {ai.problem}</div>}
           <main className="mx-auto max-w-[1500px] px-5 py-6 sm:px-7 sm:py-8">{children}</main>
+          <footer className="mx-auto flex max-w-[1500px] flex-wrap gap-x-5 gap-y-2 border-t border-[#ececf2] px-5 py-5 text-xs text-[#777583] sm:px-7"><span>© 2026 Ravi Kant Bhagat. All rights reserved.</span><Link href="/privacy" className="hover:text-[#7137e8]">Privacy Policy</Link><Link href="/terms" className="hover:text-[#7137e8]">Terms of Use</Link><Link href="/copyright" className="hover:text-[#7137e8]">Copyright & IP</Link></footer>
         </div>
       </div>
     </div>
