@@ -121,29 +121,45 @@ export default function ApplicationClient(props: {
             {msg && <span className="self-center text-sm text-accent">{msg}</span>}
           </div>
           <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-            <article id="print-cv" className="card space-y-4 bg-white text-[#1c1b19]">
+            <article id="print-cv" className="cv-paper space-y-3 bg-white px-7 py-8 text-[#202020] shadow-sm">
               <header className="text-center">
-                <p className="text-xl font-bold">{contact.name || "Your Name"}</p>
-                <p className="text-sm">{cv.headline}</p>
-                <p className="text-xs">{[contact.location, contact.phone, contact.email, contact.linkedin].filter(Boolean).join(" | ")}</p>
+                <p className="text-2xl font-bold tracking-tight text-[#203c68]">{contact.name || "Your Name"}</p>
+                <p className="mt-1 text-sm italic text-[#555]">{cv.headline}</p>
+                <p className="mt-1 text-xs text-[#555]">{[contact.location, contact.phone, contact.email, contact.linkedin].filter(Boolean).join(" | ")}</p>
               </header>
-              <CvSection title="Professional Summary"><p className="text-sm">{cv.summary}</p></CvSection>
-              {cv.key_achievements.length > 0 && <CvSection title="Key Achievements"><Bullets items={cv.key_achievements} /></CvSection>}
-              {cv.skills.length > 0 && <CvSection title="Core Competencies"><p className="text-sm">{cv.skills.join(" • ")}</p></CvSection>}
+              <CvSection title="Professional Summary"><p className="text-[13px] leading-[1.38]">{cv.summary}</p></CvSection>
+              {cv.key_achievements.length > 0 && (
+                <>
+                  <div className="grid grid-cols-2 gap-2 bg-[#eaf0f7] p-3 sm:grid-cols-4">
+                    {cv.key_achievements.slice(0, 4).map((item, i) => <p key={i} className="text-center text-[11px] font-semibold leading-snug text-[#203c68]">{item}</p>)}
+                  </div>
+                  <CvSection title="Key Achievements"><Bullets items={cv.key_achievements} /></CvSection>
+                </>
+              )}
+              {cv.skills.length > 0 && <CvSection title="Core Competencies"><p className="text-[12px] leading-snug">{cv.skills.join("  •  ")}</p></CvSection>}
               <CvSection title="Professional Experience">
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {cv.experience.map((e, i) => (
                     <div key={i}>
-                      <p className="text-sm font-semibold">{e.role} | {e.company}{e.location ? `, ${e.location}` : ""} <span className="font-normal italic">{e.dates}</span></p>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <p className="text-[13px] font-bold">{e.role} <span className="font-normal">|</span> <span className="italic">{e.company}{e.location ? `, ${e.location}` : ""}</span></p>
+                        <p className="shrink-0 text-[11px] font-bold text-[#203c68]">{e.dates}</p>
+                      </div>
                       <Bullets items={e.bullets} />
                     </div>
                   ))}
                 </div>
               </CvSection>
-              {cv.tools.length > 0 && <CvSection title="Platforms & Tools"><p className="text-sm">{cv.tools.join(" · ")}</p></CvSection>}
-              {cv.education.length > 0 && <CvSection title="Education">{cv.education.map((e, i) => <p key={i} className="text-sm">{e}</p>)}</CvSection>}
-              {cv.certifications.length > 0 && <CvSection title="Certifications">{cv.certifications.map((e, i) => <p key={i} className="text-sm">{e}</p>)}</CvSection>}
-            </article>
+              {cv.tools.length > 0 && <CvSection title="Platforms & Tools"><p className="text-[12px]">{cv.tools.join("  ·  ")}</p></CvSection>}
+              {(cv.education.length > 0 || cv.certifications.length > 0) && (
+                <CvSection title="Education & Certifications">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>{cv.education.length > 0 && <p className="mb-1 text-[11px] font-bold text-[#203c68]">EDUCATION</p>}{cv.education.map((e, i) => <p key={i} className="text-[11px] leading-snug">{e}</p>)}</div>
+                    <div>{cv.certifications.length > 0 && <p className="mb-1 text-[11px] font-bold text-[#203c68]">CERTIFICATIONS</p>}{cv.certifications.map((e, i) => <p key={i} className="text-[11px] leading-snug">{e}</p>)}</div>
+                  </div>
+                </CvSection>
+              )}
+            </article>  </article>
             <aside className="space-y-3">
               <List title="Job keywords included" items={cv.keywords_used} mark="✓" color="text-accent" />
               <List title="Job keywords you don't have (not added)" items={cv.keywords_missing} mark="–" color="text-muted" empty="None." />
