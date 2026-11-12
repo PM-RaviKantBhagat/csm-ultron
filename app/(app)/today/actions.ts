@@ -17,13 +17,15 @@ const fail = (e: unknown): { ok: false; error: string } => ({
 });
 
 /** Starts writing in the background and returns at once; the Today page refreshes until it's done. */
-export async function generateNow(): Promise<Result> {
+export async function generateNow(style: "balanced" | "leadership" | "checklist" | "starter" | "open_to_work" = "balanced"): Promise<Result> {
   try {
     const user = await requireUser();
+    if (!["balanced", "leadership", "checklist", "starter", "open_to_work"].includes(style)) throw new Error("Choose a valid post style.");
+    await sql`update profiles set style_prefs = jsonb_set(coalesce(style_prefs, '{}'::jsonb), '{content_style}', to_jsonb(${style}::text), true), updated_at = now() where user_id = ${user.id}`;
     const [busy] = await sql`select id from generation_runs where user_id = ${user.id} and status = 'running' and run_at > now() - interval '6 minutes'`;
     if (busy) return { ok: true, data: null };
     const runId = await startRun(user.id);
-    after(() => runGeneration(user.id, runId));
+    after(() => runGeneration(user.id, runId, style));
     revalidatePath("/today");
     return { ok: true, data: null };
   } catch (e) {

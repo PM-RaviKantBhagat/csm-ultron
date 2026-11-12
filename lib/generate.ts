@@ -54,10 +54,12 @@ function opts(p: Profile, banned: string[]) {
  * Start a run row, then generate. Failures are saved on the run (and logged) so they can be seen later.
  * Used by the Today button (in the background) and the daily cron.
  */
-export async function runGeneration(userId: string, runId: string): Promise<void> {
+export type ContentStyle = "balanced" | "leadership" | "checklist" | "starter" | "open_to_work";
+
+export async function runGeneration(userId: string, runId: string, contentStyle: ContentStyle = "balanced"): Promise<void> {
   const t0 = Date.now();
   try {
-    await generateDailyPosts(userId, runId);
+    await generateDailyPosts(userId, runId, contentStyle);
     console.log("generate:done", JSON.stringify({ user: userId.slice(0, 8), ms: Date.now() - t0 }));
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -72,14 +74,14 @@ export async function startRun(userId: string): Promise<string> {
 }
 
 /** Generate today's three posts for one user. Returns the run id. */
-export async function generateDailyPosts(userId: string, existingRunId?: string): Promise<string> {
+export async function generateDailyPosts(userId: string, existingRunId?: string, contentStyle: ContentStyle = "balanced"): Promise<string> {
   const step = (name: string) => console.log("generate:step", name);
   const profile = await getProfile(userId);
   if (!profile) throw new NotEnoughProfileError("Set up your profile first.");
   const stories = (await sql`select id, title, body, tags, last_used_at from stories where user_id = ${userId} order by created_at desc`) as StoryRow[];
   // Starter mode: no stories or achievements yet. Posts are built from opinions, frameworks and
   // industry practice, never from invented experience, and each comes with a tip on what to personalise.
-  const starter = stories.length === 0 && (profile.achievements ?? []).length === 0;
+  const starter = contentStyle === "starter" || (contentStyle === "balanced" && stories.length === 0 && (profile.achievements ?? []).length === 0);
 
   await refreshWeights(userId, (profile.primary_audience ?? "IN") as Audience);
   const weights = await loadWeights(userId);
@@ -94,7 +96,7 @@ export async function generateDailyPosts(userId: string, existingRunId?: string)
   // Open to work: one career-update post a week, in place of the third option.
   const [lastCareer] = await sql`select max(created_at) as at from posts where user_id = ${userId} and pillar = 'open_to_work'`;
   const careerPillar = pillars.find((p) => p.key === "open_to_work");
-  const career = !!profile.open_to_work && !!careerPillar && needsCareerUpdate(lastCareer?.at ? new Date(lastCareer.at).toISOString() : null);
+  const career = !!careerPillar && (contentStyle === "open_to_work" || (!!profile.open_to_work && needsCareerUpdate(lastCareer?.at ? new Date(lastCareer.at).toISOString() : null)));
   if (career) chosen = [...chosen.slice(0, 2), careerPillar!];
 
   const recentTopics = ((await sql`select topic from posts where user_id = ${userId} and created_at > now() - interval '21 days' and topic is not null`) as { topic: string }[]).map((r) => r.topic);
@@ -103,14 +105,14 @@ export async function generateDailyPosts(userId: string, existingRunId?: string)
   const banned = ((await sql`select phrase from banned_phrases`) as { phrase: string }[]).map((r) => r.phrase);
   const o = { ...opts(profile, banned), starter };
   const availability = profile.availability ?? {};
-  const facts = factsBlock(profile) + (profile.open_to_work ? `\n\n${careerFacts(availability, profile.target_roles ?? [], profile.target_countries ?? [])}` : "") + (starter ? `\n(No personal stories yet. Experience level: ${profile.years_exp ? `${profile.years_exp} years` : "senior"} in Customer Success. Target companies: AI, SaaS and software in India, the UK and the US.)` : "");
+  const facts = factsBlock(profile) + (profile.open_to_work || contentStyle === "open_to_work" ? `\n\n${careerFacts(availability, profile.target_roles ?? [], profile.target_countries ?? [])}` : "") + (starter ? `\n(No personal stories yet. Experience level: ${profile.years_exp ? `${profile.years_exp} years` : "senior"} in Customer Success. Target companies: AI, SaaS and software in India, the UK and the US.)` : "");
 
   const [worked, best2] = await Promise.all([whatWorked(userId), bestPosts(userId)]);
 
   // 1. Topics
   step("topics");
   const { topics: rawTopics } = await chatJson(TopicsSchema, {
-    system: topicsSystem(starter) + (career ? `\n\n${CAREER_UPDATE_RULES}` : ""),
+    system: topicsSystem(starter) + "\n\nUSER-SELECTED CONTENT STYLE (follow this as the dominant structure for all three posts):\n- leadership: Leadership and team management. Write about coaching CSMs, team rituals, performance management, hiring, delegation, escalation ownership, cross-functional leadership and building repeatable CS operations. Show senior leadership judgment. Never invent team size or outcomes.\n- checklist: Practical checklist. Make each post directly actionable with a clear hook and a numbered or short bullet checklist. Include specific steps, when to use them and the outcome they help achieve. Keep it useful and easy to scan.\n- starter: Starter post. Write foundational, low-risk posts from Customer Success principles and professional viewpoints. Do not imply personal events, named employers, customers, team sizes or achievements. Add a short personalize_tip telling the user what real example to add.\n- open_to_work: Open to work. Write a confident, specific career announcement for recruiters and hiring managers. State target roles and locations only when present in the profile. Highlight verified strengths and invite relevant conversations. Do not sound desperate or generic.\n- balanced: Balanced thought leadership. Mix practical CS expertise, a clear point of view and grounded professional experience. Optimize for credibility and relevant recruiter attention.\nThe user selected: ${contentStyle}. Apply that option to all three posts; do not mix in a different style." + (career ? `\n\n${CAREER_UPDATE_RULES}` : ""),
     messages: [
       {
         role: "user",
@@ -132,7 +134,7 @@ export async function generateDailyPosts(userId: string, existingRunId?: string)
     select text from voice_samples where user_id = ${userId}
     order by case source when 'edited_post' then 0 when 'linkedin_import' then 1 else 2 end, created_at desc limit 2`) as { text: string }[];
   const storyById = new Map(stories.map((s) => [s.id, s]));
-  const system = writeSystem(o) + (career ? `\n\n${CAREER_UPDATE_RULES}` : "") + styleBlock(profile);
+  const system = writeSystem(o) + "\n\nUSER-SELECTED CONTENT STYLE (follow this as the dominant structure for all three posts):\n- leadership: Leadership and team management. Write about coaching CSMs, team rituals, performance management, hiring, delegation, escalation ownership, cross-functional leadership and building repeatable CS operations. Show senior leadership judgment. Never invent team size or outcomes.\n- checklist: Practical checklist. Make each post directly actionable with a clear hook and a numbered or short bullet checklist. Include specific steps, when to use them and the outcome they help achieve. Keep it useful and easy to scan.\n- starter: Starter post. Write foundational, low-risk posts from Customer Success principles and professional viewpoints. Do not imply personal events, named employers, customers, team sizes or achievements. Add a short personalize_tip telling the user what real example to add.\n- open_to_work: Open to work. Write a confident, specific career announcement for recruiters and hiring managers. State target roles and locations only when present in the profile. Highlight verified strengths and invite relevant conversations. Do not sound desperate or generic.\n- balanced: Balanced thought leadership. Mix practical CS expertise, a clear point of view and grounded professional experience. Optimize for credibility and relevant recruiter attention.\nThe user selected: ${contentStyle}. Apply that option to all three posts; do not mix in a different style." + (career ? `\n\n${CAREER_UPDATE_RULES}` : "") + styleBlock(profile);
   const brief = topics
     .map((t, i) => {
       const s = t.story_id ? storyById.get(t.story_id) : undefined;
