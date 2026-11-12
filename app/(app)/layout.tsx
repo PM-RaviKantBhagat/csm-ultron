@@ -21,8 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="mx-auto flex min-h-[calc(100vh-20px)] max-w-[1800px] overflow-hidden rounded-[24px] border border-white/50 bg-[#f7f8fc] shadow-[0_24px_90px_rgba(22,7,53,.28)] sm:min-h-[calc(100vh-40px)] lg:min-h-[calc(100vh-56px)]">
         <aside className="hidden w-[246px] shrink-0 flex-col border-r border-[#ececf2] bg-white lg:flex">
           <Link href="/" className="flex h-[82px] items-center gap-3 border-b border-[#f0eff4] px-6">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#a66aff] to-[#7138e8] text-xl text-white shadow-lg shadow-purple-200">✦</span>
-            <span><span className="block text-[16px] font-bold tracking-tight text-[#22212a]">CSM Ultron</span><span className="block text-[10px] text-[#20202b]">Career workspace</span></span>
+            <img src="/csm-ultron-logo.svg" alt="CSM Ultron" className="h-auto w-[190px] max-w-full" />
           </Link>
           <div className="px-5 pt-5">
             <div className="flex items-center gap-2 rounded-xl border border-[#ececf2] bg-[#fafafe] px-3 py-2.5 text-xs text-[#20202b]"><span>⌕</span><span>Search workspace</span><span className="ml-auto rounded border border-[#e7e6ed] px-1.5 py-0.5 text-[9px]">⌘ K</span></div>
@@ -52,7 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-20 border-b border-[#ececf2] bg-white/95 backdrop-blur-xl">
             <div className="flex min-h-[68px] items-center justify-between gap-4 px-5 sm:px-7">
-              <div className="flex items-center gap-2 lg:hidden"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#8245ed] text-white">✦</span><span className="text-sm font-bold">CSM Ultron</span></div>
+              <div className="flex items-center gap-2 lg:hidden"><img src="/csm-ultron-logo.svg" alt="CSM Ultron" className="h-auto w-[150px]" /></div>
               <div className="hidden items-center gap-1 rounded-full bg-[#f5f5f9] p-1 lg:flex">
                 <Link href="/" className="rounded-full bg-white px-4 py-2 text-[11px] font-semibold text-[#363440] shadow-sm">Overview</Link>
                 {SECTIONS.map((section) => <Link key={section.label} href={section.href} className="rounded-full px-3 py-2 text-[11px] font-medium text-[#858391] transition hover:bg-white hover:text-[#7137e8]">{section.label}</Link>)}
