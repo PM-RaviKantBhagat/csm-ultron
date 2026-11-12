@@ -17,9 +17,9 @@ export default async function TodayPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Today’s posts</h1>
-        <p className="mt-1 text-muted">Three options written from your real stories. Pick one, edit if you like, copy it to LinkedIn, then mark it as published so Ultron learns.</p>
+        <p className="mt-1 text-muted">Choose the kind of content you want. Ultron writes for visibility with recruiters and hiring managers, then you can edit, copy and publish.</p>
       </div>
-      <TodayClient posts={posts} runAt={runAt} time={time} audience={audience} latest={latest} />
+      <TodayClient posts={posts} runAt={runAt} time={time} audience={audience} latest={latest} initialStyle={(profile?.style_prefs as any)?.content_style ?? "balanced"} />
     </div>
   );
 }
