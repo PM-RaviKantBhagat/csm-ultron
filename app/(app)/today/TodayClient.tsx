@@ -16,13 +16,22 @@ const FORMAT_LABEL: Record<string, string> = {
   industry_commentary: "Industry take",
 };
 
-type Latest = { id: string; status: string; error: string | null; run_at: string } | null;\ntype ContentStyle = "balanced" | "leadership" | "checklist" | "starter" | "open_to_work";\nconst STYLE_OPTIONS: { value: ContentStyle; label: string; detail: string }[] = [\n  { value: "balanced", label: "Balanced thought leadership", detail: "A natural mix of insights, experience and practical advice" },\n  { value: "leadership", label: "Leadership and team management", detail: "Team coaching, performance, hiring, operating rhythm and CS leadership" },\n  { value: "checklist", label: "Practical checklist", detail: "Actionable steps, frameworks and simple lists people can use" },\n  { value: "starter", label: "Starter post", detail: "A safe starting point based on CS knowledge, without claiming personal stories" },\n  { value: "open_to_work", label: "Open to work", detail: "A confident career update designed to attract recruiters and hiring managers" },\n];
+type Latest = { id: string; status: string; error: string | null; run_at: string } | null;
+type ContentStyle = "balanced" | "leadership" | "checklist" | "starter" | "open_to_work";
+const STYLE_OPTIONS: { value: ContentStyle; label: string; detail: string }[] = [
+  { value: "balanced", label: "Balanced thought leadership", detail: "A natural mix of insights, experience and practical advice" },
+  { value: "leadership", label: "Leadership and team management", detail: "Team coaching, performance, hiring, operating rhythm and CS leadership" },
+  { value: "checklist", label: "Practical checklist", detail: "Actionable steps, frameworks and simple lists people can use" },
+  { value: "starter", label: "Starter post", detail: "A safe starting point based on CS knowledge, without claiming personal stories" },
+  { value: "open_to_work", label: "Open to work", detail: "A confident career update designed to attract recruiters and hiring managers" },
+];
 
 export default function TodayClient({ posts, runAt, time, audience, latest, initialStyle }: { posts: PostView[]; runAt: string | null; time: PostTimeSuggestion; audience: string; latest: Latest; initialStyle: ContentStyle }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [started, setStarted] = useState(false);\n  const [contentStyle, setContentStyle] = useState<ContentStyle>(initialStyle);
+  const [started, setStarted] = useState(false);
+  const [contentStyle, setContentStyle] = useState<ContentStyle>(initialStyle);
   const published = posts.find((p) => p.status === "published");
   const running = latest?.status === "running" || (started && latest?.status !== "failed" && latest?.status !== "done");
   const failed = !running && latest?.status === "failed" ? latest.error : null;
@@ -65,7 +74,14 @@ export default function TodayClient({ posts, runAt, time, audience, latest, init
 
   return (
     <div className="space-y-5">
-      <TimeCard time={time} audience={audience} published={!!published} />\n      <section className="card space-y-3">\n        <div><h2 className="font-semibold">What kind of post do you want today?</h2><p className="mt-1 text-sm text-muted">Choose a style. Ultron will shape the topics, hooks and writing around your choice, with the goal of starting relevant recruiter conversations.</p></div>\n        <div className="grid gap-2 sm:grid-cols-2">\n          {STYLE_OPTIONS.map((option) => <button key={option.value} type="button" onClick={() => setContentStyle(option.value)} aria-pressed={contentStyle === option.value} className={`rounded-xl border p-3 text-left transition ${contentStyle === option.value ? "border-accent bg-accent-soft ring-1 ring-accent" : "border-line bg-white hover:border-accent"}`}><span className="block text-sm font-semibold text-ink">{option.label}</span><span className="mt-1 block text-xs leading-relaxed text-muted">{option.detail}</span></button>)}\n        </div>\n        <p className="text-xs text-muted">Your choice is saved as the preference for this generation. You can change it any time.</p>\n      </section>
+      <TimeCard time={time} audience={audience} published={!!published} />
+      <section className="card space-y-3">
+        <div><h2 className="font-semibold">What kind of post do you want today?</h2><p className="mt-1 text-sm text-muted">Choose a style. Ultron will shape the topics, hooks and writing around your choice, with the goal of starting relevant recruiter conversations.</p></div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {STYLE_OPTIONS.map((option) => <button key={option.value} type="button" onClick={() => setContentStyle(option.value)} aria-pressed={contentStyle === option.value} className={`rounded-xl border p-3 text-left transition ${contentStyle === option.value ? "border-accent bg-accent-soft ring-1 ring-accent" : "border-line bg-white hover:border-accent"}`}><span className="block text-sm font-semibold text-ink">{option.label}</span><span className="mt-1 block text-xs leading-relaxed text-muted">{option.detail}</span></button>)}
+        </div>
+        <p className="text-xs text-muted">Your choice is saved as the preference for this generation. You can change it any time.</p>
+      </section>
       {status}
 
       {posts.length === 0 && !running && !failed ? (
@@ -131,7 +147,9 @@ function PostCard({ post }: { post: PostView }) {
   const psLine = post.quality?.ps_line ?? null;
   const [includePs, setIncludePs] = useState<boolean>(!!post.quality?.ps_default);
   const done = post.status !== "draft";
-  const fullText = () => toLinkedInText(includePs && psLine ? `${text}\n\n${psLine}` : text);
+  const fullText = () => toLinkedInText(includePs && psLine ? `${text}
+
+${psLine}` : text);
   const code = post.quality?.code;
   const review = post.quality?.review;
 
