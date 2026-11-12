@@ -159,7 +159,7 @@ export default function ApplicationClient(props: {
                   </div>
                 </CvSection>
               )}
-            </article>  </article>
+            </article>
             <aside className="space-y-3">
               <List title="Job keywords included" items={cv.keywords_used} mark="✓" color="text-accent" />
               <List title="Job keywords you don't have (not added)" items={cv.keywords_missing} mark="–" color="text-muted" empty="None." />
