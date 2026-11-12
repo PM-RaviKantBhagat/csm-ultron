@@ -1,33 +1,19 @@
 @import "tailwindcss";
 
+/* CSM Ultron uses one fixed light theme to match the approved purple workspace UI. */
 :root {
-  --bg: #f7f6f3;
+  color-scheme: light;
+  --bg: #f7f8fc;
   --surface: #ffffff;
-  --ink: #1c1b19;
-  --muted: #6b6860;
-  --line: #e6e3dc;
-  --accent: #1f5f4a;
+  --ink: #252431;
+  --muted: #898796;
+  --line: #eceaf2;
+  --accent: #8245ed;
   --accent-ink: #ffffff;
-  --accent-soft: #e4efe9;
+  --accent-soft: #f1eaff;
   --warn: #9a5b13;
   --warn-soft: #fbf0df;
   --danger: #a3302a;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141412;
-    --surface: #1d1c1a;
-    --ink: #eceae4;
-    --muted: #a19d93;
-    --line: #2f2d29;
-    --accent: #6fbf9c;
-    --accent-ink: #0f1f18;
-    --accent-soft: #1f3129;
-    --warn: #e2a85a;
-    --warn-soft: #33281a;
-    --danger: #e0786f;
-  }
 }
 
 @theme inline {
@@ -45,6 +31,7 @@
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
+html { color-scheme: light; }
 body {
   background: var(--bg);
   color: var(--ink);
