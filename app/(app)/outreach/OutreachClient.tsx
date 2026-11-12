@@ -41,7 +41,8 @@ export default function OutreachClient({ posts, conversations, people, linkedInC
       {tab === "start" && <StartForm posts={posts} />}
       {tab === "reply" && <ReplyForm />}
       {tab === "log" && <LogForm posts={posts} onDone={() => setTab("start")} />}
-      <DailyConnections people={people} linkedInConnected={linkedInConnected} />\n      <ConvoList items={conversations} />
+      <DailyConnections people={people} linkedInConnected={linkedInConnected} />
+      <ConvoList items={conversations} />
     </div>
   );
 }
