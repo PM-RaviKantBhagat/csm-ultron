@@ -10,8 +10,8 @@ export default async function CvPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Import your CV</h1>
-        <p className="mt-1 text-muted">The fastest way to teach Ultron about your career. It reads your roles, numbers and wins, turns them into stories for posts, and shows you everything before saving.</p>
+        <h1 className="text-2xl font-semibold">Master CV</h1>
+        <p className="mt-1 text-muted">Read your CV once and build the verified career foundation for Content Studio, professional networking, job matching and every job-specific CV. Review what Ultron extracts before saving.</p>
       </div>
       <CvClient importedAt={p?.cv_imported_at ? new Date(p.cv_imported_at).toISOString() : null} openToWork={!!p?.open_to_work} />
     </div>
