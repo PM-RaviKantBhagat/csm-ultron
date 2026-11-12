@@ -14,7 +14,7 @@ export interface Profile {
   opinions: string[];
   avoid_topics: string[];
   banned_names: string[];
-  style_prefs: { emoji: boolean; max_hashtags: number; min_words: number; max_words: number };
+  style_prefs: { emoji: boolean; max_hashtags: number; min_words: number; max_words: number; content_style?: "balanced" | "leadership" | "checklist" | "starter" | "open_to_work" };
   primary_audience: "IN" | "UK" | "US";
   open_to_work: boolean;
   availability: import("./open-to-work").Availability;
