@@ -22,30 +22,30 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <aside className="hidden w-[246px] shrink-0 flex-col border-r border-[#ececf2] bg-white lg:flex">
           <Link href="/" className="flex h-[82px] items-center gap-3 border-b border-[#f0eff4] px-6">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#a66aff] to-[#7138e8] text-xl text-white shadow-lg shadow-purple-200">✦</span>
-            <span><span className="block text-[16px] font-bold tracking-tight text-[#22212a]">CSM Ultron</span><span className="block text-[10px] text-[#92919e]">Career workspace</span></span>
+            <span><span className="block text-[16px] font-bold tracking-tight text-[#22212a]">CSM Ultron</span><span className="block text-[10px] text-[#5f5d6b]">Career workspace</span></span>
           </Link>
           <div className="px-5 pt-5">
-            <div className="flex items-center gap-2 rounded-xl border border-[#ececf2] bg-[#fafafe] px-3 py-2.5 text-xs text-[#a2a1ad]"><span>⌕</span><span>Search workspace</span><span className="ml-auto rounded border border-[#e7e6ed] px-1.5 py-0.5 text-[9px]">⌘ K</span></div>
+            <div className="flex items-center gap-2 rounded-xl border border-[#ececf2] bg-[#fafafe] px-3 py-2.5 text-xs text-[#666473]"><span>⌕</span><span>Search workspace</span><span className="ml-auto rounded border border-[#e7e6ed] px-1.5 py-0.5 text-[9px]">⌘ K</span></div>
           </div>
-          <div className="px-5 pb-2 pt-7 text-[9px] font-bold tracking-[.18em] text-[#a4a2af]">WORKSPACE</div>
+          <div className="px-5 pb-2 pt-7 text-[9px] font-bold tracking-[.18em] text-[#5f5d6b]">WORKSPACE</div>
           <nav aria-label="Main navigation" className="flex-1 space-y-5 px-3">
             <Link href="/" className="flex items-center gap-3 rounded-xl bg-gradient-to-r from-[#8b45f5] to-[#7137e8] px-3 py-3 text-[13px] font-semibold text-white shadow-md shadow-purple-200"><span className="text-base">▦</span> Overview</Link>
             {SECTIONS.map((section) => <div key={section.label}>
               <Link href={section.href} className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-semibold text-[#555466] transition hover:bg-[#f5f1ff] hover:text-[#7137e8]"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f2edff] text-sm text-[#7b43e8]">{section.icon}</span>{section.label}</Link>
-              <div className="ml-10 mt-1 space-y-1">{section.links.map((item) => <Link key={item.href} href={item.href} className="block rounded-lg px-2 py-1.5 text-[11px] text-[#92919f] transition hover:bg-[#f8f5ff] hover:text-[#7137e8]">{item.label}</Link>)}</div>
+              <div className="ml-10 mt-1 space-y-1">{section.links.map((item) => <Link key={item.href} href={item.href} className="block rounded-lg px-2 py-1.5 text-[11px] text-[#5f5d6b] transition hover:bg-[#f8f5ff] hover:text-[#7137e8]">{item.label}</Link>)}</div>
             </div>)}
           </nav>
           <div className="mx-4 mb-4 rounded-2xl border border-[#eee7ff] bg-gradient-to-br from-[#f7f1ff] to-[#eee7ff] p-4">
             <div className="text-[10px] font-bold tracking-[.12em] text-[#7c48d7]">CAREER MOMENTUM</div>
             <p className="mt-2 text-xs font-semibold leading-5 text-[#343044]">Make your next move count.</p>
-            <p className="mt-1 text-[10px] leading-4 text-[#89839b]">Build your story. Grow your network. Find your next role.</p>
+            <p className="mt-1 text-[10px] leading-4 text-[#625c70]">Build your story. Grow your network. Find your next role.</p>
           </div>
           <div className="border-t border-[#f0eff4] p-4">
             <Link href="/profile" className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-[#f8f7fb]">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#eee5ff] text-xs font-bold text-[#7137e8]">{initial}</span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-[#353341]">{user.name || "Your profile"}</span><span className="block truncate text-[10px] text-[#a09eaa]">Account settings</span></span><span className="text-[#aaa8b3]">⌄</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-[#353341]">{user.name || "Your profile"}</span><span className="block truncate text-[10px] text-[#666473]">Account settings</span></span><span className="text-[#aaa8b3]">⌄</span>
             </Link>
-            <form action={signOut} className="mt-1"><button className="w-full rounded-lg px-3 py-2 text-left text-[11px] text-[#9997a3] hover:bg-[#f8f7fb] hover:text-[#6f39d9]">Sign out</button></form>
+            <form action={signOut} className="mt-1"><button className="w-full rounded-lg px-3 py-2 text-left text-[11px] text-[#625f6d] hover:bg-[#f8f7fb] hover:text-[#6f39d9]">Sign out</button></form>
           </div>
         </aside>
 
