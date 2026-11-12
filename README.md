@@ -66,3 +66,16 @@ Vercel builds on pushes to the configured production branch. Configure the envir
 - Show source and freshness information for researched data.
 - Never fabricate jobs, contacts, email addresses, engagement metrics or candidate achievements.
 - Do not automate LinkedIn actions or send emails without explicit user action.
+
+
+## LinkedIn account connection and CSM networking
+
+The Network Assistant includes a daily 25-profile networking tracker. Users can open a targeted LinkedIn people search, review profiles on LinkedIn, save relevant public profile URLs, add a relevance note, and track To connect / Request sent / Connected / Talking. Profiles are user-saved; Ultron does not scrape LinkedIn pages or send connection requests automatically.
+
+To enable **Connect LinkedIn**:
+1. Create an app in the [LinkedIn Developer Portal](https://www.linkedin.com/developers/).
+2. Add the **Sign In with LinkedIn using OpenID Connect** product.
+3. Add this exact authorized redirect URL: `https://csm-ultron.vercel.app/api/integrations/linkedin/callback`.
+4. Add `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, and `LINKEDIN_REDIRECT_URI` to Vercel Production environment variables, then redeploy.
+
+This OAuth connection reads only the signed-in member's basic OIDC identity. LinkedIn does not make general member search available to ordinary apps. The Connections API is restricted to approved developers and only returns the consenting member's own first-degree connections; it does not provide general people discovery. Any future automated profile sourcing must use a separately approved LinkedIn API program or a compliant people-data provider.
