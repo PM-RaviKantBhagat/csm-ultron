@@ -79,3 +79,8 @@ To enable **Connect LinkedIn**:
 4. Add `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, and `LINKEDIN_REDIRECT_URI` to Vercel Production environment variables, then redeploy.
 
 This OAuth connection reads only the signed-in member's basic OIDC identity. LinkedIn does not make general member search available to ordinary apps. The Connections API is restricted to approved developers and only returns the consenting member's own first-degree connections; it does not provide general people discovery. Any future automated profile sourcing must use a separately approved LinkedIn API program or a compliant people-data provider.
+
+
+## Privacy, terms and intellectual property
+
+Public legal pages are available at `/privacy`, `/terms` and `/copyright`. The project currently carries the notice `© 2026 Ravi Kant Bhagat. All rights reserved.` for original CSM Ultron materials, subject to third-party licenses, user content rights, contributor rights and applicable law. This notice is not a substitute for legal review, written IP assignments, trademark registration or evidence of authorship. A dedicated privacy/legal contact address and self-service deletion workflow remain to be configured before broad public launch. Review the actual provider terms and data flows before representing the service as fully compliant.
