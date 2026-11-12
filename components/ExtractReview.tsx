@@ -12,6 +12,7 @@ export default function ExtractReview({
   extra,
   actions,
   intro = "Untick anything that is wrong. Only what you keep is saved. You can edit everything later on the Profile page.",
+  saveLabel = "Save to profile",
 }: {
   data: Extracted;
   pending: boolean;
@@ -20,6 +21,7 @@ export default function ExtractReview({
   extra?: React.ReactNode;
   actions?: React.ReactNode;
   intro?: string;
+  saveLabel?: string;
 }) {
   const [storyKeep, setStoryKeep] = useState(data.stories.map(() => true));
   const [achKeep, setAchKeep] = useState(data.profile.achievements.map(() => true));
@@ -78,7 +80,7 @@ export default function ExtractReview({
 
       {error && <p className="text-sm text-danger" role="alert">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <button className="btn" onClick={save} disabled={pending}>{pending ? "Saving…" : "Save to profile"}</button>
+        <button className="btn" onClick={save} disabled={pending}>{pending ? "Saving…" : saveLabel}</button>
         {actions}
       </div>
     </div>

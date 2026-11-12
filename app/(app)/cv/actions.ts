@@ -24,12 +24,11 @@ export async function readCvInput(form: FormData): Promise<string> {
   throw new Error("Upload your CV or paste its text.");
 }
 
-export async function importCv(form: FormData): Promise<Result<CvExtracted>> {
+export async function importCv(form: FormData): Promise<Result<{ extracted: CvExtracted; sourceText: string }>> {
   try {
     const user = await requireUser();
     await ensureProfile(user.id, user.name);
     const text = await readCvInput(form);
-    await sql`update profiles set cv_text = ${text}, cv_imported_at = now() where user_id = ${user.id}`;
     const data = await chatJson(CvExtractSchema, { system: CV_EXTRACT_SYSTEM, messages: [{ role: "user", content: `CV\n\n${text}` }], maxTokens: 3500 });
     return { ok: true, data };
   } catch (e) {
@@ -37,13 +36,16 @@ export async function importCv(form: FormData): Promise<Result<CvExtracted>> {
   }
 }
 
-export async function approveCv(kept: Extracted, opts: { clientNames: string[]; hideClients: boolean; openToWork: boolean }): Promise<Result> {
+export async function approveCv(kept: Extracted, sourceText: string, opts: { clientNames: string[]; hideClients: boolean; openToWork: boolean }): Promise<Result> {
   try {
     const user = await requireUser();
+    if (typeof sourceText !== "string" || sourceText.trim().length < 200 || sourceText.length > 20000) throw new Error("Please read your CV again before saving it.");
     await applyExtracted(user.id, ExtractSchema.parse(kept), "cv");
     const clients = opts.hideClients ? opts.clientNames.map((c) => c.trim()).filter(Boolean).slice(0, 30) : [];
     await sql`
       update profiles set
+        cv_text = ${sourceText},
+        cv_imported_at = now(),
         banned_names = (select array(select distinct unnest(banned_names || ${clients}::text[]))),
         open_to_work = case when ${opts.openToWork} then true else open_to_work end,
         updated_at = now()

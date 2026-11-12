@@ -9,6 +9,7 @@ import { approveCv, importCv } from "./actions";
 export default function CvClient({ importedAt, openToWork }: { importedAt: string | null; openToWork: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<CvExtracted | null>(null);
+  const [sourceText, setSourceText] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [hideClients, setHideClients] = useState(true);
@@ -18,12 +19,12 @@ export default function CvClient({ importedAt, openToWork }: { importedAt: strin
   if (saved) {
     return (
       <div className="card space-y-3">
-        <h2 className="font-semibold">Your CV is in your profile</h2>
-        <p className="text-sm text-muted">From tomorrow morning, posts are written from your real experience. Want them now? Open Today and write new options.</p>
+        <h2 className="font-semibold">Your Master CV is saved</h2>
+        <p className="text-sm text-muted">Your saved CV is now the foundation for Content Studio, job matching and job-specific CVs. You can return here whenever you need to update it.</p>
         <div className="flex flex-wrap gap-3">
           <button className="btn" onClick={() => router.push("/today")}>Open Today</button>
-          <button className="btn-ghost" onClick={() => router.push("/apply")}>Tailor my CV for a job</button>
-          <button className="btn-ghost" onClick={() => router.push("/profile")}>Review profile</button>
+          <button className="btn-ghost" onClick={() => router.push("/apply")}>Create a job-specific CV</button>
+          <button className="btn-ghost" onClick={() => router.push("/profile")}>Review career profile</button>
         </div>
       </div>
     );
@@ -35,9 +36,15 @@ export default function CvClient({ importedAt, openToWork }: { importedAt: strin
         data={data}
         pending={pending}
         error={error}
-        intro="Everything below comes from your CV. Untick anything you don't want used in posts."
+        intro="Ultron has read your CV. Review the extracted career details and stories, then save this as your Master CV. This becomes the verified foundation for your LinkedIn content, job matching and tailored CVs."
+        saveLabel="Save Master CV"
         extra={
-          <div className="card space-y-3">
+          <div className="space-y-3">
+            <details className="card">
+              <summary className="cursor-pointer font-medium">View the CV text Ultron read</summary>
+              <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap text-xs leading-relaxed text-ink">{sourceText}</pre>
+            </details>
+            <div className="card space-y-3">
             {data.client_names.length > 0 && (
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-1" checked={hideClients} onChange={(e) => setHideClients(e.target.checked)} />
@@ -48,13 +55,14 @@ export default function CvClient({ importedAt, openToWork }: { importedAt: strin
               <input type="checkbox" className="mt-1" checked={otw} onChange={(e) => setOtw(e.target.checked)} disabled={openToWork} />
               <span>I’m open to work {openToWork ? "(already on)" : "(adds a weekly career-update post and an optional open-to-work line)"}</span>
             </label>
+            </div>
           </div>
         }
         actions={<button className="btn-ghost" onClick={() => setData(null)} disabled={pending}>Start over</button>}
         onSave={(kept) =>
           start(async () => {
             setError(null);
-            const r = await approveCv(kept, { clientNames: data.client_names, hideClients, openToWork: otw });
+            const r = await approveCv(kept, sourceText, { clientNames: data.client_names, hideClients, openToWork: otw });
             if (r.ok) setSaved(true);
             else setError(r.error);
           })
@@ -66,13 +74,13 @@ export default function CvClient({ importedAt, openToWork }: { importedAt: strin
   return (
     <form
       className="card space-y-4"
-      action={(fd) => start(async () => { setError(null); const r = await importCv(fd); if (r.ok) setData(r.data); else setError(r.error); })}
+      action={(fd) => start(async () => { setError(null); const r = await importCv(fd); if (r.ok) { setData(r.data.extracted); setSourceText(r.data.sourceText); } else setError(r.error); })}
     >
-      {importedAt && <p className="hint">Last imported {new Date(importedAt).toLocaleDateString("en-IN")}. Importing again adds anything new; nothing is deleted.</p>}
+      {importedAt && <p className="hint">Master CV last saved {new Date(importedAt).toLocaleDateString("en-IN")}. Reading a new CV will not replace it until you review and save the new version.</p>}
       <div>
         <label className="label" htmlFor="file">Upload your CV</label>
         <input id="file" name="file" type="file" accept=".pdf,.docx,.txt,.md" className="block text-sm" />
-        <p className="hint mt-1">PDF or Word. Your phone number and email are removed before anything is read or saved.</p>
+        <p className="hint mt-1">PDF, Word or text. Contact details are removed before analysis. Your saved Master CV is only replaced after you review and confirm.</p>
       </div>
       <div>
         <label className="label" htmlFor="text">…or paste the text</label>
