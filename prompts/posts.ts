@@ -114,9 +114,10 @@ export type Review = z.infer<typeof ReviewSchema>;
 export const REWRITE_INSTRUCTIONS = `Rewrite each post below to fix the listed issues. Keep the same topic, story and facts. Follow every rule above.
 Return JSON: {"posts":[{"index":number,"body":string}]} for only the posts you rewrote.`;
 
-export const ADJUST: Record<"shorter" | "personal", string> = {
+export const ADJUST: Record<"shorter" | "personal" | "rewrite", string> = {
   shorter: "Make this post about 30% shorter. Keep the opening line strength, the key lesson and the final question. Remove anything that is not essential.",
   personal: "Make this post more personal: open with a specific moment from his own story, use 'I' more, and show what he felt or decided. Keep all facts true to what he gave.",
+  rewrite: "Write a completely fresh alternative to this post. Keep the same topic, purpose and verified facts. Follow the selected style supplied in the system instructions exactly.",
 };
 
 /** In starter mode there is no real story to draw on, so "more personal" must not invent one. */
