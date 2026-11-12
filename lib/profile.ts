@@ -73,18 +73,21 @@ export async function applyExtracted(userId: string, x: Extracted, source: "inte
       return true;
     });
   };
-  const career = uniq([...(p.career_history ?? []), ...x.profile.career_history], (c) => `${c.company}|${c.role}`);
-  const achievements = uniq([...(p.achievements ?? []), ...x.profile.achievements], (a) => a.text);
-  const opinions = uniq([...(p.opinions ?? []), ...x.profile.opinions], (s) => s);
-  const roles = uniq([...(p.target_roles ?? []), ...x.profile.target_roles], (s) => s);
-  const avoid = uniq([...(p.avoid_topics ?? []), ...x.profile.avoid_topics], (s) => s);
-  const banned = uniq([...(p.banned_names ?? []), ...x.profile.banned_names], (s) => s);
+  // A newly approved Master CV is the source of truth for CV-derived career facts.
+  // Interview-derived information continues to merge so it is not discarded.
+  const replacingCv = source === "cv";
+  const career = replacingCv ? uniq(x.profile.career_history, (c) => `${c.company}|${c.role}`) : uniq([...(p.career_history ?? []), ...x.profile.career_history], (c) => `${c.company}|${c.role}`);
+  const achievements = replacingCv ? uniq(x.profile.achievements, (a) => a.text) : uniq([...(p.achievements ?? []), ...x.profile.achievements], (a) => a.text);
+  const opinions = replacingCv ? uniq(x.profile.opinions, (s) => s) : uniq([...(p.opinions ?? []), ...x.profile.opinions], (s) => s);
+  const roles = replacingCv ? uniq(x.profile.target_roles, (s) => s) : uniq([...(p.target_roles ?? []), ...x.profile.target_roles], (s) => s);
+  const avoid = replacingCv ? uniq(x.profile.avoid_topics, (s) => s) : uniq([...(p.avoid_topics ?? []), ...x.profile.avoid_topics], (s) => s);
+  const banned = replacingCv ? uniq(x.profile.banned_names, (s) => s) : uniq([...(p.banned_names ?? []), ...x.profile.banned_names], (s) => s);
 
   await sql`
     update profiles set
       name = coalesce(${x.profile.name ?? null}, name),
-      title = coalesce(${x.profile.title ?? null}, title),
-      years_exp = coalesce(${x.profile.years_exp ?? null}, years_exp),
+      title = case when ${replacingCv} then ${x.profile.title ?? null} else coalesce(${x.profile.title ?? null}, title) end,
+      years_exp = case when ${replacingCv} then ${x.profile.years_exp ?? null} else coalesce(${x.profile.years_exp ?? null}, years_exp) end,
       location = coalesce(${x.profile.location ?? null}, location),
       target_roles = ${roles},
       career_history = ${JSON.stringify(career)}::jsonb,
@@ -95,6 +98,7 @@ export async function applyExtracted(userId: string, x: Extracted, source: "inte
       updated_at = now()
     where user_id = ${userId}`;
 
+  if (source === "cv") await sql`delete from stories where user_id = ${userId} and source = 'cv'`;
   for (const s of x.stories) {
     if (!s.body.trim()) continue;
     await sql`insert into stories (user_id, title, body, tags, source) values (${userId}, ${s.title}, ${s.body}, ${s.tags}, ${source})`;
