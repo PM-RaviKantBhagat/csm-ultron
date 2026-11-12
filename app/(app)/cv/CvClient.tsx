@@ -76,7 +76,7 @@ export default function CvClient({ importedAt, openToWork }: { importedAt: strin
       className="card space-y-4"
       action={(fd) => start(async () => { setError(null); const r = await importCv(fd); if (r.ok) { setData(r.data.extracted); setSourceText(r.data.sourceText); } else setError(r.error); })}
     >
-      {importedAt && <p className="hint">Last imported {new Date(importedAt).toLocaleDateString("en-IN")}. Importing again adds anything new; nothing is deleted.</p>}
+      {importedAt && <p className="hint">Master CV last saved {new Date(importedAt).toLocaleDateString("en-IN")}. Reading a new CV will not replace it until you review and save the new version.</p>}
       <div>
         <label className="label" htmlFor="file">Upload your CV</label>
         <input id="file" name="file" type="file" accept=".pdf,.docx,.txt,.md" className="block text-sm" />
