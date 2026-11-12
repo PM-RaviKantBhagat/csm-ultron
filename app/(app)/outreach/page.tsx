@@ -12,6 +12,7 @@ export default async function OutreachPage() {
     sql`
       select c.*, p.topic as post_topic from recruiter_conversations c left join posts p on p.id = c.source_post_id
       where c.user_id = ${user.id} order by c.created_at desc limit 100`,
+    sql`select id,name,title,company,country,linkedin_url,relevance_note,status,created_at from people where user_id = ${user.id} order by created_at desc limit 100`,
   ]);
   const counts = {
     total: convos.length,
@@ -51,6 +52,8 @@ export default async function OutreachPage() {
           post_topic: c.post_topic as string | null,
           created_at: new Date(c.created_at).toISOString(),
         }))}
+        people={people.map((p) => ({ id:p.id as string, name:p.name as string, title:p.title as string|null, company:p.company as string|null, country:p.country as string|null, linkedin_url:p.linkedin_url as string|null, relevance_note:p.relevance_note as string|null, status:p.status as string, created_at:new Date(p.created_at).toISOString() }))}
+        linkedInConnected={!!profile?.linkedin_sub}
       />
     </div>
   );
