@@ -64,7 +64,7 @@ export async function saveEdit(postId: string, text: string): Promise<Result> {
   }
 }
 
-export async function adjust(postId: string, kind: "shorter" | "personal"): Promise<Result<{ body: string }>> {
+export async function adjust(postId: string, kind: "shorter" | "personal" | "rewrite"): Promise<Result<{ body: string }>> {
   try {
     const user = await requireUser();
     const r = await adjustPost(user.id, postId, kind);
