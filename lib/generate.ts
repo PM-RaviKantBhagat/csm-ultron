@@ -203,6 +203,7 @@ export async function generateDailyPosts(userId: string, existingRunId?: string,
       review: review.reviews.find((r) => r.index === i) ?? null,
       time,
       mode: starter ? "starter" : "personal",
+      content_style: contentStyle,
       personalize_tip: starter ? tips[i] : null,
       ps_line: psLine,
       ps_default: !!psLine && i === best,
@@ -234,7 +235,18 @@ async function rewrite(system: string, facts: string, items: { index: number; bo
   for (const p of posts) if (items.some((it) => it.index === p.index) && p.body) bodies[p.index] = p.body;
 }
 
-/** "Make it shorter" / "Make it more personal". */
+function styleInstruction(style: string): string {
+  const guides: Record<string,string> = {
+    balanced: "Balanced thought leadership: a clear point of view, useful CS insight and grounded professional experience.",
+    leadership: "Leadership and team management: focus on coaching CSMs, team rituals, performance, delegation, escalations and repeatable CS operations.",
+    checklist: "Practical checklist: a strong hook followed by actionable, numbered steps with clear practical value.",
+    starter: "Starter post: foundational Customer Success principles and professional viewpoints only. Never invent personal stories, employers, customers or achievements.",
+    open_to_work: "Open to work: a confident, specific career update for recruiters and hiring managers, using only verified target roles, locations and strengths."
+  };
+  return guides[style] ?? guides.balanced;
+}
+
+/** "Make it shorter", "Make it more personal" or rewrite in the selected style. */
 export async function adjustPost(userId: string, postId: string, kind: keyof typeof ADJUST): Promise<{ body: string; code: CodeChecks }> {
   const [post] = await sql`select id, body, final_body, story_id, quality from posts where id = ${postId} and user_id = ${userId}`;
   if (!post) throw new Error("Post not found.");
@@ -246,7 +258,7 @@ export async function adjustPost(userId: string, postId: string, kind: keyof typ
   const current = post.final_body ?? post.body;
   const minWords = kind === "shorter" ? Math.max(60, Math.round(o.minWords * 0.6)) : o.minWords;
   const { body } = await chatJson(AdjustSchema, {
-    system: writeSystem({ ...o, minWords }) + `\nReturn JSON: {"body": string}`,
+    system: writeSystem({ ...o, minWords }) + `\nReturn JSON: {"body": string}` + (kind === "rewrite" ? `\n\nSTRICT SELECTED STYLE: ${post.quality?.content_style ?? "balanced"}. ${styleInstruction(post.quality?.content_style ?? "balanced")} Keep the original topic, verified facts and intent, but write a genuinely fresh alternative. Do not drift from this style.` : ""),
     messages: [{ role: "user", content: `HIS FACTS\n${factsBlock(profile)}\n${story ? `\nSTORY: ${story.title}: ${story.body}` : ""}\n\nPOST\n${current}\n\nTASK: ${starter && kind === "personal" ? ADJUST_STARTER_PERSONAL : ADJUST[kind]}` }],
     maxTokens: 900,
   });
