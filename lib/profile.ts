@@ -81,7 +81,7 @@ export async function applyExtracted(userId: string, x: Extracted, source: "inte
   const opinions = replacingCv ? uniq(x.profile.opinions, (s) => s) : uniq([...(p.opinions ?? []), ...x.profile.opinions], (s) => s);
   const roles = replacingCv ? uniq(x.profile.target_roles, (s) => s) : uniq([...(p.target_roles ?? []), ...x.profile.target_roles], (s) => s);
   const avoid = replacingCv ? uniq(x.profile.avoid_topics, (s) => s) : uniq([...(p.avoid_topics ?? []), ...x.profile.avoid_topics], (s) => s);
-  const banned = replacingCv ? uniq(x.profile.banned_names, (s) => s) : uniq([...(p.banned_names ?? []), ...x.profile.banned_names, ...x.profile.banned_names], (s) => s);
+  const banned = replacingCv ? uniq(x.profile.banned_names, (s) => s) : uniq([...(p.banned_names ?? []), ...x.profile.banned_names], (s) => s);
 
   await sql`
     update profiles set
@@ -98,6 +98,7 @@ export async function applyExtracted(userId: string, x: Extracted, source: "inte
       updated_at = now()
     where user_id = ${userId}`;
 
+  if (source === "cv") await sql`delete from stories where user_id = ${userId} and source = 'cv'`;
   for (const s of x.stories) {
     if (!s.body.trim()) continue;
     await sql`insert into stories (user_id, title, body, tags, source) values (${userId}, ${s.title}, ${s.body}, ${s.tags}, ${source})`;
