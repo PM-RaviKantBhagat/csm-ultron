@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="title desc">
-<title id="title">CSM Ultron</title><desc id="desc">Blue and violet gradient network icon with a white AI sparkle and CSM Ultron wordmark.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="682" viewBox="0 0 2048 682" role="img" aria-labelledby="title desc">
+<title id="title">CSM Ultron</title><desc id="desc">CSM Ultron wordmark with a blue-to-violet rounded-square network and AI sparkle symbol.</desc>
 <defs><linearGradient id="brandGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#08b8ef"/><stop offset=".48" stop-color="#075bff"/><stop offset="1" stop-color="#a000f5"/></linearGradient></defs>
-<rect x="20" y="20" width="360" height="360" rx="112" fill="url(#brandGradient)"/>
-<g fill="none" stroke="#fff" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"><path d="M105 155 L258 88 M105 155 L135 288 M135 288 L275 245"/></g>
-<g fill="#fff"><circle cx="105" cy="155" r="29"/><circle cx="258" cy="88" r="29"/><circle cx="135" cy="288" r="29"/><circle cx="275" cy="245" r="29"/><path d="M205 143 C214 174 225 185 256 194 C225 203 214 214 205 245 C196 214 185 203 154 194 C185 185 196 174 205 143Z"/></g>
-<text x="430" y="264" fill="#08091f" font-family="'Trebuchet MS','Arial Rounded MT Bold',Arial,sans-serif" font-size="190" font-weight="700" letter-spacing="-9">csm ultron</text>
+<rect x="170" y="140" width="384" height="384" rx="120" fill="url(#brandGradient)"/>
+<g fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"><path d="M267 291 L428 223 M267 291 L299 430 M299 430 L449 387"/></g>
+<g fill="#fff"><circle cx="267" cy="291" r="30"/><circle cx="428" cy="223" r="30"/><circle cx="299" cy="430" r="30"/><circle cx="449" cy="387" r="30"/><path d="M363 276 C372 307 383 318 414 327 C383 336 372 347 363 378 C354 347 343 336 312 327 C343 318 354 307 363 276Z"/></g>
+<text x="610" y="438" fill="#08091f" font-family="'Trebuchet MS','Arial Rounded MT Bold',Arial,sans-serif" font-size="245" font-weight="700" letter-spacing="-11">csm ultron</text>
 </svg>
