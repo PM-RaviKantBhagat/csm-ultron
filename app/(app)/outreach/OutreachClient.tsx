@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import type { Outreach } from "@/prompts/outreach";
 import { addNetworkPerson, deleteNetworkPerson, updateNetworkPersonStatus, draftOutreach, draftReply, logConversation, updateConversationStatus } from "./actions";
 
-interface NetworkPerson { id:string; name:string; title:string|null; company:string|null; country:string|null; linkedin_url:string|null; relevance_note:string|null; status:string; created_at:string; }\n\ninterface Convo {
+interface NetworkPerson { id:string; name:string; title:string|null; company:string|null; country:string|null; linkedin_url:string|null; relevance_note:string|null; status:string; created_at:string; }
+
+interface Convo {
   id: string;
   name: string;
   company: string | null;
@@ -101,7 +103,8 @@ function DailyConnections({people,linkedInConnected}:{people:NetworkPerson[];lin
   </section>;
 }
 
-\nfunction Copyable({ label, text, limit }: { label: string; text: string; limit?: number }) {
+ 
+function Copyable({ label, text, limit }: { label: string; text: string; limit?: number }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-1">
