@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Outreach } from "@/prompts/outreach";
-import { draftOutreach, draftReply, logConversation, updateConversationStatus } from "./actions";
+import { addNetworkPerson, deleteNetworkPerson, updateNetworkPersonStatus, draftOutreach, draftReply, logConversation, updateConversationStatus } from "./actions";
+
+interface NetworkPerson { id:string; name:string; title:string|null; company:string|null; country:string|null; linkedin_url:string|null; relevance_note:string|null; status:string; created_at:string; }
 
 interface Convo {
   id: string;
@@ -27,7 +29,7 @@ const TYPES = [
 ];
 const STATUSES = ["new", "talking", "interview", "offer", "closed"];
 
-export default function OutreachClient({ posts, conversations }: { posts: { id: string; label: string }[]; conversations: Convo[] }) {
+export default function OutreachClient({ posts, conversations, people, linkedInConnected }: { posts: { id: string; label: string }[]; conversations: Convo[]; people: NetworkPerson[]; linkedInConnected: boolean }) {
   const [tab, setTab] = useState<"start" | "reply" | "log">("start");
   return (
     <div className="space-y-6">
@@ -39,11 +41,70 @@ export default function OutreachClient({ posts, conversations }: { posts: { id: 
       {tab === "start" && <StartForm posts={posts} />}
       {tab === "reply" && <ReplyForm />}
       {tab === "log" && <LogForm posts={posts} onDone={() => setTab("start")} />}
+      <DailyConnections people={people} linkedInConnected={linkedInConnected} />
       <ConvoList items={conversations} />
     </div>
   );
 }
 
+
+function DailyConnections({people,linkedInConnected}:{people:NetworkPerson[];linkedInConnected:boolean}) {
+  const [query,setQuery]=useState("Customer Success Manager");
+  const [country,setCountry]=useState("India");
+  const [error,setError]=useState<string|null>(null);
+  const [pending,start]=useTransition();
+  const today=new Date().toLocaleDateString("en-CA");
+  const addedToday=people.filter(p=>new Date(p.created_at).toLocaleDateString("en-CA")===today).length;
+  const searchUrl="https://www.linkedin.com/search/results/people/?keywords="+encodeURIComponent(query+" "+country);
+  return <section className="space-y-4">
+    <div>
+      <h2 className="text-xl font-semibold">Daily CSM Connections</h2>
+      <p className="mt-1 text-sm text-muted">Build your Customer Success network with 25 relevant people a day. Discover profiles on LinkedIn, save the right people here, and track your follow-ups.</p>
+    </div>
+    <div className="card space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><p className="font-semibold">Your LinkedIn account</p><p className="text-sm text-muted">{linkedInConnected?"LinkedIn is connected to your Ultron account.":"Connect LinkedIn to associate your professional profile with Ultron."}</p></div>
+        <a className="btn" href="/api/integrations/linkedin/connect">{linkedInConnected?"Reconnect LinkedIn":"Connect LinkedIn"}</a>
+      </div>
+      <p className="hint">This uses LinkedIn's approved sign-in permission to read basic details about your own account. It does not grant access to search or message other members.</p>
+    </div>
+    <div className="card space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">Today's networking target</p><p className="text-sm text-muted">Save up to 25 relevant CSM profiles each day.</p></div><p className="text-2xl font-semibold">{Math.min(addedToday,25)}<span className="text-sm font-normal text-muted"> / 25</span></p></div>
+      <div className="h-2 overflow-hidden rounded-full bg-bg"><div className="h-full rounded-full bg-accent" style={{width:(Math.min(addedToday,25)/25*100)+"%"}}/></div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="sm:col-span-2"><label className="label" htmlFor="people-query">Find people by role or keyword</label><input id="people-query" className="input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Customer Success Director, SaaS..." /></div>
+        <div><label className="label" htmlFor="people-country">Location</label><select id="people-country" className="input" value={country} onChange={e=>setCountry(e.target.value)}><option>India</option><option>United Kingdom</option><option>United States</option><option>Remote</option></select></div>
+      </div>
+      <a className="btn inline-flex" href={searchUrl} target="_blank" rel="noreferrer">Search LinkedIn people</a>
+      <p className="hint">Open LinkedIn search, review real profiles, then save relevant people below. Ultron never invents profile identities.</p>
+    </div>
+    <form className="card space-y-3" action={fd=>start(async()=>{setError(null);const r=await addNetworkPerson(fd);if(!r.ok)setError(r.error);})}>
+      <h3 className="font-semibold">Add a profile you found</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input name="name" label="Full name" required placeholder="Name shown on LinkedIn"/>
+        <Input name="title" label="Current role" placeholder="Director of Customer Success"/>
+        <Input name="company" label="Company" placeholder="Company name"/>
+        <Select name="country" label="Country" options={[{v:"India",l:"India"},{v:"United Kingdom",l:"United Kingdom"},{v:"United States",l:"United States"},{v:"Other",l:"Other"}]}/>
+      </div>
+      <Input name="linkedin_url" label="LinkedIn profile URL" required placeholder="https://www.linkedin.com/in/..."/>
+      <div><label className="label" htmlFor="relevance_note">Why this person is relevant</label><textarea id="relevance_note" name="relevance_note" className="input" rows={2} placeholder="CS leader at a SaaS company; posts about enterprise retention."/></div>
+      {error&&<p className="text-sm text-danger" role="alert">{error}</p>}
+      <button className="btn" disabled={pending||addedToday>=25}>{pending?"Saving…":addedToday>=25?"Daily target reached":"Save to today's list"}</button>
+    </form>
+    <div className="space-y-2">
+      <h3 className="font-semibold">Saved profiles ({people.length})</h3>
+      {people.slice(0,75).map(p=><div key={p.id} className="card flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1"><p className="font-medium">{p.name}</p><p className="text-sm text-muted">{[p.title,p.company,p.country].filter(Boolean).join(" · ")}</p>{p.relevance_note&&<p className="mt-1 text-xs text-muted">{p.relevance_note}</p>}</div>
+        {p.linkedin_url&&<a className="text-sm text-accent underline" href={p.linkedin_url} target="_blank" rel="noreferrer">View LinkedIn</a>}
+        <select className="input w-auto" value={p.status} onChange={e=>start(async()=>{await updateNetworkPersonStatus(p.id,e.target.value);})}><option value="to_connect">To connect</option><option value="request_sent">Request sent</option><option value="connected">Connected</option><option value="talking">Talking</option></select>
+        <button className="text-sm text-muted" onClick={()=>start(async()=>{await deleteNetworkPerson(p.id);})}>Remove</button>
+      </div>)}
+      {people.length===0&&<p className="text-sm text-muted">No profiles saved yet. Start with a LinkedIn people search above.</p>}
+    </div>
+  </section>;
+}
+
+ 
 function Copyable({ label, text, limit }: { label: string; text: string; limit?: number }) {
   const [copied, setCopied] = useState(false);
   return (
