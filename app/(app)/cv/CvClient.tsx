@@ -55,6 +55,7 @@ export default function CvClient({ importedAt, openToWork }: { importedAt: strin
               <input type="checkbox" className="mt-1" checked={otw} onChange={(e) => setOtw(e.target.checked)} disabled={openToWork} />
               <span>I’m open to work {openToWork ? "(already on)" : "(adds a weekly career-update post and an optional open-to-work line)"}</span>
             </label>
+            </div>
           </div>
         }
         actions={<button className="btn-ghost" onClick={() => setData(null)} disabled={pending}>Start over</button>}
