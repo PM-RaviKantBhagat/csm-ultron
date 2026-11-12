@@ -22,7 +22,8 @@ export default function CvClient({ importedAt, openToWork }: { importedAt: strin
         <h2 className="font-semibold">Your Master CV is saved</h2>
         <p className="text-sm text-muted">Your saved CV is now the foundation for Content Studio, job matching and job-specific CVs. You can return here whenever you need to update it.</p>
         <div className="flex flex-wrap gap-3">
-          <button className="btn" onClick={() => router.push("/today")}>Open Today</button>
+          <button className="btn" onClick={() => setSaved(false)}>Update Master CV</button>
+          <button className="btn-ghost" onClick={() => router.push("/today")}>Open Today</button>
           <button className="btn-ghost" onClick={() => router.push("/apply")}>Create a job-specific CV</button>
           <button className="btn-ghost" onClick={() => router.push("/profile")}>Review career profile</button>
         </div>
@@ -63,7 +64,7 @@ export default function CvClient({ importedAt, openToWork }: { importedAt: strin
           start(async () => {
             setError(null);
             const r = await approveCv(kept, sourceText, { clientNames: data.client_names, hideClients, openToWork: otw });
-            if (r.ok) setSaved(true);
+            if (r.ok) { setSaved(true); router.refresh(); }
             else setError(r.error);
           })
         }
