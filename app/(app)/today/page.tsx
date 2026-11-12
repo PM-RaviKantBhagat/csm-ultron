@@ -19,7 +19,7 @@ export default async function TodayPage() {
         <h1 className="text-2xl font-semibold">Today’s posts</h1>
         <p className="mt-1 text-muted">Choose the kind of content you want. Ultron writes for visibility with recruiters and hiring managers, then you can edit, copy and publish.</p>
       </div>
-      <TodayClient posts={posts} runAt={runAt} time={time} audience={audience} latest={latest} initialStyle={(profile?.style_prefs as any)?.content_style ?? "balanced"} />
+      <TodayClient posts={posts} runAt={runAt} time={time} audience={audience} latest={latest} initialStyle={profile?.style_prefs?.content_style ?? "balanced"} />
     </div>
   );
 }
