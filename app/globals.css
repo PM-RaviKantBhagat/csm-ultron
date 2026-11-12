@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --ink: #1c1b19;
+  --muted: #6b6860;
+  --line: #e6e3dc;
+  --accent: #1f5f4a;
+  --accent-ink: #ffffff;
+  --accent-soft: #e4efe9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf0df;
+  --danger: #a3302a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141412;
+    --surface: #1d1c1a;
+    --ink: #eceae4;
+    --muted: #a19d93;
+    --line: #2f2d29;
+    --accent: #6fbf9c;
+    --accent-ink: #0f1f18;
+    --accent-soft: #1f3129;
+    --warn: #e2a85a;
+    --warn-soft: #33281a;
+    --danger: #e0786f;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.card {
+  @apply rounded-xl border border-line bg-surface p-5;
+}
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition hover:opacity-90 disabled:opacity-50;
+}
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink transition hover:bg-bg disabled:opacity-50;
+}
+.input {
+  @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-2 focus:outline-accent;
+}
+.label {
+  @apply mb-1 block text-sm font-medium text-ink;
+}
+.hint {
+  @apply text-xs text-muted;
+}

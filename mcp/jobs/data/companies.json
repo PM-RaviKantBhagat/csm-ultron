@@ -1,0 +1,1355 @@
+{
+  "version": 1,
+  "updated": "2026-11-12",
+  "note": "Boards are best-known guesses until verify_sources confirms them.",
+  "companies": [
+    {
+      "company": "OpenAI",
+      "domain": "openai.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "openai"
+        }
+      ]
+    },
+    {
+      "company": "Anthropic",
+      "domain": "anthropic.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "anthropic"
+        }
+      ]
+    },
+    {
+      "company": "Cohere",
+      "domain": "cohere.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "cohere"
+        }
+      ]
+    },
+    {
+      "company": "Mistral AI",
+      "domain": "mistral.ai",
+      "category": "ai_startup",
+      "hq": "EU",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "mistral"
+        },
+        {
+          "ats": "ashby",
+          "board": "mistral"
+        }
+      ]
+    },
+    {
+      "company": "Perplexity",
+      "domain": "perplexity.ai",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "perplexity"
+        },
+        {
+          "ats": "ashby",
+          "board": "perplexity-ai"
+        }
+      ]
+    },
+    {
+      "company": "ElevenLabs",
+      "domain": "elevenlabs.io",
+      "category": "ai_startup",
+      "hq": "UK",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "elevenlabs"
+        }
+      ]
+    },
+    {
+      "company": "Scale AI",
+      "domain": "scale.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "scaleai"
+        }
+      ]
+    },
+    {
+      "company": "Databricks",
+      "domain": "databricks.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "databricks"
+        }
+      ]
+    },
+    {
+      "company": "Glean",
+      "domain": "glean.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "gleanwork"
+        },
+        {
+          "ats": "ashby",
+          "board": "glean"
+        }
+      ]
+    },
+    {
+      "company": "Harvey",
+      "domain": "harvey.ai",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "harvey"
+        }
+      ]
+    },
+    {
+      "company": "Sierra",
+      "domain": "sierra.ai",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "sierra"
+        }
+      ]
+    },
+    {
+      "company": "Decagon",
+      "domain": "decagon.ai",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "decagon"
+        }
+      ]
+    },
+    {
+      "company": "Anysphere (Cursor)",
+      "domain": "cursor.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "anysphere"
+        },
+        {
+          "ats": "ashby",
+          "board": "cursor"
+        }
+      ]
+    },
+    {
+      "company": "Cognition",
+      "domain": "cognition.ai",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "cognition"
+        }
+      ]
+    },
+    {
+      "company": "Replit",
+      "domain": "replit.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "replit"
+        }
+      ]
+    },
+    {
+      "company": "Runway",
+      "domain": "runwayml.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "runwayml"
+        },
+        {
+          "ats": "ashby",
+          "board": "runway"
+        }
+      ]
+    },
+    {
+      "company": "Synthesia",
+      "domain": "synthesia.io",
+      "category": "ai_startup",
+      "hq": "UK",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "synthesia"
+        },
+        {
+          "ats": "lever",
+          "board": "synthesia"
+        }
+      ]
+    },
+    {
+      "company": "Writer",
+      "domain": "writer.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "writer"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "writer"
+        }
+      ]
+    },
+    {
+      "company": "Hugging Face",
+      "domain": "huggingface.co",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "workable",
+          "board": "huggingface"
+        }
+      ]
+    },
+    {
+      "company": "Together AI",
+      "domain": "together.ai",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "togetherai"
+        },
+        {
+          "ats": "ashby",
+          "board": "togetherai"
+        }
+      ]
+    },
+    {
+      "company": "Pinecone",
+      "domain": "pinecone.io",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "pinecone"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "pinecone"
+        }
+      ]
+    },
+    {
+      "company": "Clay",
+      "domain": "clay.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "claylabs"
+        },
+        {
+          "ats": "ashby",
+          "board": "clay"
+        }
+      ]
+    },
+    {
+      "company": "Gong",
+      "domain": "gong.io",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "gongio"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "gong"
+        }
+      ]
+    },
+    {
+      "company": "Moveworks",
+      "domain": "moveworks.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "moveworks"
+        }
+      ]
+    },
+    {
+      "company": "Hebbia",
+      "domain": "hebbia.ai",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "hebbia"
+        }
+      ]
+    },
+    {
+      "company": "Abridge",
+      "domain": "abridge.com",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "abridge"
+        }
+      ]
+    },
+    {
+      "company": "Lovable",
+      "domain": "lovable.dev",
+      "category": "ai_startup",
+      "hq": "EU",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "lovable"
+        }
+      ]
+    },
+    {
+      "company": "Character.AI",
+      "domain": "character.ai",
+      "category": "ai_startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "character"
+        },
+        {
+          "ats": "ashby",
+          "board": "character.ai"
+        }
+      ]
+    },
+    {
+      "company": "Observe.AI",
+      "domain": "observe.ai",
+      "category": "ai_startup",
+      "hq": "US/IN",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "observeai"
+        },
+        {
+          "ats": "lever",
+          "board": "observeai"
+        }
+      ]
+    },
+    {
+      "company": "Uniphore",
+      "domain": "uniphore.com",
+      "category": "ai_startup",
+      "hq": "US/IN",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "uniphore"
+        },
+        {
+          "ats": "lever",
+          "board": "uniphore"
+        }
+      ]
+    },
+    {
+      "company": "Yellow.ai",
+      "domain": "yellow.ai",
+      "category": "ai_startup",
+      "hq": "IN",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "yellowai"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "yellowai"
+        }
+      ]
+    },
+    {
+      "company": "Sarvam AI",
+      "domain": "sarvam.ai",
+      "category": "ai_startup",
+      "hq": "IN",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "sarvam"
+        },
+        {
+          "ats": "lever",
+          "board": "sarvam"
+        }
+      ]
+    },
+    {
+      "company": "Gupshup",
+      "domain": "gupshup.io",
+      "category": "ai_startup",
+      "hq": "IN",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "gupshup"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "gupshup"
+        }
+      ]
+    },
+    {
+      "company": "Notion",
+      "domain": "notion.so",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "notion"
+        }
+      ]
+    },
+    {
+      "company": "Ramp",
+      "domain": "ramp.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "ramp"
+        }
+      ]
+    },
+    {
+      "company": "Linear",
+      "domain": "linear.app",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "linear"
+        }
+      ]
+    },
+    {
+      "company": "Deel",
+      "domain": "deel.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "deel"
+        }
+      ]
+    },
+    {
+      "company": "Rippling",
+      "domain": "rippling.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "rippling"
+        }
+      ]
+    },
+    {
+      "company": "Vanta",
+      "domain": "vanta.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "vanta"
+        }
+      ]
+    },
+    {
+      "company": "Drata",
+      "domain": "drata.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "drata"
+        }
+      ]
+    },
+    {
+      "company": "Supabase",
+      "domain": "supabase.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "supabase"
+        }
+      ]
+    },
+    {
+      "company": "PostHog",
+      "domain": "posthog.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "posthog"
+        }
+      ]
+    },
+    {
+      "company": "Retool",
+      "domain": "retool.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "retool"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "retool"
+        }
+      ]
+    },
+    {
+      "company": "Airtable",
+      "domain": "airtable.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "airtable"
+        }
+      ]
+    },
+    {
+      "company": "Webflow",
+      "domain": "webflow.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "webflow"
+        }
+      ]
+    },
+    {
+      "company": "Lattice",
+      "domain": "lattice.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "lattice"
+        }
+      ]
+    },
+    {
+      "company": "Gusto",
+      "domain": "gusto.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "gusto"
+        }
+      ]
+    },
+    {
+      "company": "Brex",
+      "domain": "brex.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "brex"
+        }
+      ]
+    },
+    {
+      "company": "Intercom",
+      "domain": "intercom.com",
+      "category": "startup",
+      "hq": "US/UK",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "intercom"
+        }
+      ]
+    },
+    {
+      "company": "Amplitude",
+      "domain": "amplitude.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "amplitude"
+        }
+      ]
+    },
+    {
+      "company": "Braze",
+      "domain": "braze.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "braze"
+        }
+      ]
+    },
+    {
+      "company": "Contentful",
+      "domain": "contentful.com",
+      "category": "startup",
+      "hq": "EU",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "contentful"
+        }
+      ]
+    },
+    {
+      "company": "Miro",
+      "domain": "miro.com",
+      "category": "startup",
+      "hq": "EU",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "realtimeboardglobal"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "miro"
+        }
+      ]
+    },
+    {
+      "company": "Vercel",
+      "domain": "vercel.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "vercel"
+        }
+      ]
+    },
+    {
+      "company": "Plaid",
+      "domain": "plaid.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "plaid"
+        }
+      ]
+    },
+    {
+      "company": "Attentive",
+      "domain": "attentive.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "attentive"
+        },
+        {
+          "ats": "lever",
+          "board": "attentive"
+        }
+      ]
+    },
+    {
+      "company": "Clari",
+      "domain": "clari.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "clari"
+        }
+      ]
+    },
+    {
+      "company": "Outreach",
+      "domain": "outreach.io",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "outreach"
+        },
+        {
+          "ats": "lever",
+          "board": "outreach"
+        }
+      ]
+    },
+    {
+      "company": "Highspot",
+      "domain": "highspot.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "highspot"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "highspot"
+        }
+      ]
+    },
+    {
+      "company": "Gainsight",
+      "domain": "gainsight.com",
+      "category": "startup",
+      "hq": "US/IN",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "gainsight"
+        },
+        {
+          "ats": "lever",
+          "board": "gainsight"
+        }
+      ]
+    },
+    {
+      "company": "ChurnZero",
+      "domain": "churnzero.com",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "churnzero"
+        },
+        {
+          "ats": "lever",
+          "board": "churnzero"
+        }
+      ]
+    },
+    {
+      "company": "Vitally",
+      "domain": "vitally.io",
+      "category": "startup",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "vitally"
+        },
+        {
+          "ats": "lever",
+          "board": "vitally"
+        }
+      ]
+    },
+    {
+      "company": "Planhat",
+      "domain": "planhat.com",
+      "category": "startup",
+      "hq": "EU",
+      "candidates": [
+        {
+          "ats": "ashby",
+          "board": "planhat"
+        },
+        {
+          "ats": "workable",
+          "board": "planhat"
+        }
+      ]
+    },
+    {
+      "company": "Postman",
+      "domain": "postman.com",
+      "category": "startup",
+      "hq": "US/IN",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "postman"
+        }
+      ]
+    },
+    {
+      "company": "BrowserStack",
+      "domain": "browserstack.com",
+      "category": "startup",
+      "hq": "IN",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "browserstack"
+        },
+        {
+          "ats": "lever",
+          "board": "browserstack"
+        }
+      ]
+    },
+    {
+      "company": "Chargebee",
+      "domain": "chargebee.com",
+      "category": "startup",
+      "hq": "IN/US",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "chargebee"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "chargebee"
+        }
+      ]
+    },
+    {
+      "company": "Freshworks",
+      "domain": "freshworks.com",
+      "category": "startup",
+      "hq": "IN/US",
+      "candidates": [
+        {
+          "ats": "smartrecruiters",
+          "board": "Freshworks"
+        },
+        {
+          "ats": "smartrecruiters",
+          "board": "freshworks"
+        }
+      ]
+    },
+    {
+      "company": "Razorpay",
+      "domain": "razorpay.com",
+      "category": "startup",
+      "hq": "IN",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "razorpay"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "razorpay"
+        }
+      ]
+    },
+    {
+      "company": "CRED",
+      "domain": "cred.club",
+      "category": "startup",
+      "hq": "IN",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "cred"
+        }
+      ]
+    },
+    {
+      "company": "CleverTap",
+      "domain": "clevertap.com",
+      "category": "startup",
+      "hq": "IN",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "clevertap"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "clevertap"
+        }
+      ]
+    },
+    {
+      "company": "MoEngage",
+      "domain": "moengage.com",
+      "category": "startup",
+      "hq": "IN",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "moengage"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "moengage"
+        }
+      ]
+    },
+    {
+      "company": "Mindtickle",
+      "domain": "mindtickle.com",
+      "category": "startup",
+      "hq": "IN/US",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "mindtickle"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "mindtickle"
+        }
+      ]
+    },
+    {
+      "company": "Innovaccer",
+      "domain": "innovaccer.com",
+      "category": "startup",
+      "hq": "IN/US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "innovaccer"
+        },
+        {
+          "ats": "lever",
+          "board": "innovaccer"
+        }
+      ]
+    },
+    {
+      "company": "Whatfix",
+      "domain": "whatfix.com",
+      "category": "startup",
+      "hq": "IN/US",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "whatfix"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "whatfix"
+        }
+      ]
+    },
+    {
+      "company": "Druva",
+      "domain": "druva.com",
+      "category": "startup",
+      "hq": "IN/US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "druva"
+        },
+        {
+          "ats": "lever",
+          "board": "druva"
+        }
+      ]
+    },
+    {
+      "company": "LeadSquared",
+      "domain": "leadsquared.com",
+      "category": "startup",
+      "hq": "IN",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "leadsquared"
+        },
+        {
+          "ats": "greenhouse",
+          "board": "leadsquared"
+        }
+      ]
+    },
+    {
+      "company": "Monzo",
+      "domain": "monzo.com",
+      "category": "startup",
+      "hq": "UK",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "monzo"
+        }
+      ]
+    },
+    {
+      "company": "GoCardless",
+      "domain": "gocardless.com",
+      "category": "startup",
+      "hq": "UK",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "gocardless"
+        }
+      ]
+    },
+    {
+      "company": "Snyk",
+      "domain": "snyk.io",
+      "category": "startup",
+      "hq": "UK/US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "snyk"
+        }
+      ]
+    },
+    {
+      "company": "Thought Machine",
+      "domain": "thoughtmachine.net",
+      "category": "startup",
+      "hq": "UK",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "thoughtmachine"
+        }
+      ]
+    },
+    {
+      "company": "Stripe",
+      "domain": "stripe.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "stripe"
+        }
+      ]
+    },
+    {
+      "company": "Airbnb",
+      "domain": "airbnb.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "airbnb"
+        }
+      ]
+    },
+    {
+      "company": "Cloudflare",
+      "domain": "cloudflare.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "cloudflare"
+        }
+      ]
+    },
+    {
+      "company": "Datadog",
+      "domain": "datadoghq.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "datadog"
+        }
+      ]
+    },
+    {
+      "company": "MongoDB",
+      "domain": "mongodb.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "mongodb"
+        }
+      ]
+    },
+    {
+      "company": "Elastic",
+      "domain": "elastic.co",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "elastic"
+        }
+      ]
+    },
+    {
+      "company": "Okta",
+      "domain": "okta.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "okta"
+        }
+      ]
+    },
+    {
+      "company": "Twilio",
+      "domain": "twilio.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "twilio"
+        }
+      ]
+    },
+    {
+      "company": "GitLab",
+      "domain": "gitlab.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "gitlab"
+        }
+      ]
+    },
+    {
+      "company": "Dropbox",
+      "domain": "dropbox.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "dropbox"
+        }
+      ]
+    },
+    {
+      "company": "PagerDuty",
+      "domain": "pagerduty.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "pagerduty"
+        }
+      ]
+    },
+    {
+      "company": "Samsara",
+      "domain": "samsara.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "samsara"
+        }
+      ]
+    },
+    {
+      "company": "Figma",
+      "domain": "figma.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "figma"
+        }
+      ]
+    },
+    {
+      "company": "Asana",
+      "domain": "asana.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "asana"
+        }
+      ]
+    },
+    {
+      "company": "Coinbase",
+      "domain": "coinbase.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "coinbase"
+        }
+      ]
+    },
+    {
+      "company": "Pinterest",
+      "domain": "pinterest.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "pinterest"
+        }
+      ]
+    },
+    {
+      "company": "Reddit",
+      "domain": "redditinc.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "reddit"
+        }
+      ]
+    },
+    {
+      "company": "Duolingo",
+      "domain": "duolingo.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "greenhouse",
+          "board": "duolingo"
+        }
+      ]
+    },
+    {
+      "company": "Palantir",
+      "domain": "palantir.com",
+      "category": "tech",
+      "hq": "US",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "palantir"
+        }
+      ]
+    },
+    {
+      "company": "Spotify",
+      "domain": "spotify.com",
+      "category": "tech",
+      "hq": "EU",
+      "candidates": [
+        {
+          "ats": "lever",
+          "board": "spotify"
+        }
+      ]
+    }
+  ]
+}

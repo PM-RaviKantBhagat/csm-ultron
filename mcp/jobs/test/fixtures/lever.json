@@ -1,0 +1,4 @@
+[
+ {"id":"a1b2","text":"Director, Customer Success","categories":{"location":"Remote","allLocations":["Remote","Toronto"],"team":"Customer Success","commitment":"Full-time"},"workplaceType":"remote","createdAt":1762700000000,"hostedUrl":"https://jobs.lever.co/acme/a1b2","descriptionPlain":"Build the CS org.","salaryRange":{"currency":"USD","interval":"per-year-salary","min":180000,"max":220000}},
+ {"id":"c3d4","text":"Product Designer","categories":{"location":"Berlin"},"createdAt":1762600000000,"hostedUrl":"https://jobs.lever.co/acme/c3d4","descriptionPlain":"Design."}
+]

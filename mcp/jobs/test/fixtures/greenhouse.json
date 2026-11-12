@@ -1,0 +1,6 @@
+{"jobs":[
+ {"id":101,"title":"Senior Customer Success Manager","location":{"name":"Bengaluru, India"},"updated_at":"2026-11-10T10:00:00-05:00","first_published":"2026-11-09T10:00:00-05:00","absolute_url":"https://job-boards.greenhouse.io/acme/jobs/101","departments":[{"name":"Customer Success"}],"content":"&lt;p&gt;Own a book of &lt;strong&gt;enterprise&lt;/strong&gt; accounts.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Drive renewals&lt;/li&gt;&lt;/ul&gt;"},
+ {"id":102,"title":"Software Engineer, Customer Success Tools","location":{"name":"Remote - US"},"updated_at":"2026-11-10T10:00:00Z","absolute_url":"https://job-boards.greenhouse.io/acme/jobs/102","departments":[{"name":"Engineering"}],"content":""},
+ {"id":103,"title":"Head of Customer Success, EMEA","location":{"name":"London, UK"},"updated_at":"2026-11-08T10:00:00Z","absolute_url":"https://job-boards.greenhouse.io/acme/jobs/103","departments":[{"name":"Customer Success"}],"content":"&lt;p&gt;Lead the team.&lt;/p&gt;"},
+ {"id":104,"title":"Account Executive","location":{"name":"New York, NY"},"updated_at":"2026-11-08T10:00:00Z","absolute_url":"https://job-boards.greenhouse.io/acme/jobs/104","departments":[{"name":"Sales"}]}
+]}

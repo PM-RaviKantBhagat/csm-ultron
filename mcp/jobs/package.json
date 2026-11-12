@@ -1,0 +1,36 @@
+{
+  "name": "csm-ultron-jobs",
+  "version": "1.0.0",
+  "description": "CSM Ultron Jobs MCP server: Customer Success roles from 100 company careers boards",
+  "main": "dist/server.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "tsx src/server.ts",
+    "poll": "tsx src/cli.ts poll",
+    "verify": "tsx src/cli.ts verify",
+    "search": "tsx src/cli.ts search",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "bin": {
+    "csm-ultron-jobs": "dist/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
+}

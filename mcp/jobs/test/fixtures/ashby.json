@@ -1,0 +1,4 @@
+{"apiVersion":"1","jobs":[
+ {"id":"uuid-1","title":"Customer Success Manager, Enterprise","department":"Customer Success","team":"CS","location":"Mumbai","secondaryLocations":[{"location":"Bengaluru"}],"isRemote":false,"isListed":true,"publishedAt":"2026-11-11T08:00:00.000Z","jobUrl":"https://jobs.ashbyhq.com/acme/uuid-1","descriptionPlain":"Help customers succeed.","compensation":{"compensationTierSummary":"₹40L – ₹55L"}},
+ {"id":"uuid-2","title":"Customer Success Lead","department":"Customer Success","location":"San Francisco","isRemote":false,"isListed":false,"publishedAt":"2026-11-11T08:00:00.000Z","jobUrl":"https://jobs.ashbyhq.com/acme/uuid-2"}
+]}

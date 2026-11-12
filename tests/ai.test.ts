@@ -1,0 +1,62 @@
+import { test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { z } from "zod";
+import { aiStatus, chat, chatJson, extractJson, AINotConfiguredError } from "../lib/ai";
+
+const env = { ...process.env };
+beforeEach(() => {
+  process.env = { ...env };
+  delete process.env.AI_PROVIDER;
+  delete process.env.AI_MODEL;
+  delete process.env.GROQ_API_KEY;
+});
+
+test("defaults to Groq and reports a missing key", () => {
+  const s = aiStatus();
+  assert.equal(s.configured, false);
+  assert.equal(s.provider, "Groq");
+  assert.match(s.problem!, /GROQ_API_KEY/);
+});
+
+test("xai needs a model; unknown provider is reported", () => {
+  process.env.AI_PROVIDER = "xai";
+  process.env.XAI_API_KEY = "x";
+  assert.match(aiStatus().problem!, /AI_MODEL/);
+  process.env.AI_PROVIDER = "nope";
+  assert.match(aiStatus().problem!, /Unknown AI_PROVIDER/);
+});
+
+test("chat throws a clear error when not configured", async () => {
+  await assert.rejects(chat({ system: "s", messages: [{ role: "user", content: "hi" }] }), AINotConfiguredError);
+});
+
+test("extractJson handles fences and surrounding prose", () => {
+  assert.deepEqual(extractJson('Sure!\n```json\n{"a":1}\n```'), { a: 1 });
+  assert.deepEqual(extractJson('Here: {"b":[1,2]} done'), { b: [1, 2] });
+  assert.throws(() => extractJson("no json"));
+});
+
+test("Groq call shape and JSON retry", async () => {
+  process.env.GROQ_API_KEY = "gsk_test";
+  const bodies: any[] = [];
+  const replies = ['{"n": "not a number"}', '{"n": 3}'];
+  globalThis.fetch = (async (url: any, init: any) => {
+    assert.equal(String(url), "https://api.groq.com/openai/v1/chat/completions");
+    assert.equal(init.headers.Authorization, "Bearer gsk_test");
+    bodies.push(JSON.parse(init.body));
+    return new Response(JSON.stringify({ choices: [{ message: { content: replies.shift() } }] }), { status: 200 });
+  }) as typeof fetch;
+  const r = await chatJson(z.object({ n: z.number() }), { system: "sys", messages: [{ role: "user", content: "go" }] });
+  assert.equal(r.n, 3);
+  assert.equal(bodies.length, 2);
+  assert.equal(bodies[0].model, "llama-3.3-70b-versatile");
+  assert.equal(bodies[0].messages[0].role, "system");
+  assert.deepEqual(bodies[0].response_format, { type: "json_object" });
+  assert.equal(bodies[1].messages.at(-1).role, "user");
+});
+
+test("429 becomes a friendly message", async () => {
+  process.env.GROQ_API_KEY = "gsk_test";
+  globalThis.fetch = (async () => new Response("rate", { status: 429 })) as typeof fetch;
+  await assert.rejects(chat({ system: "s", messages: [{ role: "user", content: "hi" }] }), /free limit/);
+});
