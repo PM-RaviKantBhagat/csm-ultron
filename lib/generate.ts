@@ -1,5 +1,5 @@
 import { sql } from "./db";
-import { chatJson } from "./ai";
+import { postChatJson } from "./post-ai";
 import { getProfile, type Profile } from "./profile";
 import { choosePillars, type Pillar } from "./pillars";
 import { codeChecksPass, codeIssues, runCodeChecks, similarity, type CodeChecks } from "./quality";
@@ -111,7 +111,7 @@ export async function generateDailyPosts(userId: string, existingRunId?: string,
 
   // 1. Topics
   step("topics");
-  const { topics: rawTopics } = await chatJson(TopicsSchema, {
+  const { topics: rawTopics } = await postChatJson(TopicsSchema, {
     system: topicsSystem(starter) + "\n\nUSER-SELECTED CONTENT STYLE (follow this as the dominant structure for all three posts):\n- leadership: Leadership and team management. Write about coaching CSMs, team rituals, performance management, hiring, delegation, escalation ownership, cross-functional leadership and building repeatable CS operations. Show senior leadership judgment. Never invent team size or outcomes.\n- checklist: Practical checklist. Make each post directly actionable with a clear hook and a numbered or short bullet checklist. Include specific steps, when to use them and the outcome they help achieve. Keep it useful and easy to scan.\n- starter: Starter post. Write foundational, low-risk posts from Customer Success principles and professional viewpoints. Do not imply personal events, named employers, customers, team sizes or achievements. Add a short personalize_tip telling the user what real example to add.\n- open_to_work: Open to work. Write a confident, specific career announcement for recruiters and hiring managers. State target roles and locations only when present in the profile. Highlight verified strengths and invite relevant conversations. Do not sound desperate or generic.\n- balanced: Balanced thought leadership. Mix practical CS expertise, a clear point of view and grounded professional experience. Optimize for credibility and relevant recruiter attention.\nThe user selected: ${contentStyle}. Apply that option to all three posts; do not mix in a different style." + (career ? `\n\n${CAREER_UPDATE_RULES}` : ""),
     messages: [
       {
@@ -145,7 +145,7 @@ export async function generateDailyPosts(userId: string, existingRunId?: string,
     (voice.length ? `\n\nHOW HE WRITES (match this voice, do not copy):\n${voice.map((v) => `---\n${v.text.slice(0, 700)}`).join("\n")}` : "") +
     (best2.length ? `\n\nHIS BEST-PERFORMING POSTS SO FAR (learn what made them work: opening, structure, tone; do not repeat their topics):\n${best2.map((t) => `---\n${t.slice(0, 900)}`).join("\n")}` : "");
   step("write");
-  const { posts: written } = await chatJson(PostsSchema, {
+  const { posts: written } = await postChatJson(PostsSchema, {
     system,
     messages: [{ role: "user", content: `HIS FACTS\n${facts}${voiceBlock}\n\nWrite one post for each topic:\n\n${brief}` }],
     maxTokens: 1800,
@@ -165,7 +165,7 @@ export async function generateDailyPosts(userId: string, existingRunId?: string,
 
   // 4. Review and pick the best
   step("review");
-  let review: Review = await chatJson(ReviewSchema, {
+  let review: Review = await postChatJson(ReviewSchema, {
     system: reviewSystem(starter),
     messages: [{ role: "user", content: `HIS FACTS\n${facts}\n\nPOSTS\n${bodies.map((b, i) => `POST ${i} (pillar: ${topics[i]?.pillar ?? "-"})\n${b}`).join("\n\n")}` }],
     maxTokens: 800,
@@ -222,7 +222,7 @@ export async function generateDailyPosts(userId: string, existingRunId?: string,
 
 /** Rewrites the given posts in place inside `bodies`. */
 async function rewrite(system: string, facts: string, items: { index: number; body: string; issues: string[] }[], bodies: string[]) {
-  const { posts } = await chatJson(PostsSchema, {
+  const { posts } = await postChatJson(PostsSchema, {
     system,
     messages: [
       {
@@ -257,7 +257,7 @@ export async function adjustPost(userId: string, postId: string, kind: keyof typ
   const story = post.story_id ? (await sql`select title, body from stories where id = ${post.story_id}`)[0] : null;
   const current = post.final_body ?? post.body;
   const minWords = kind === "shorter" ? Math.max(60, Math.round(o.minWords * 0.6)) : o.minWords;
-  const { body } = await chatJson(AdjustSchema, {
+  const { body } = await postChatJson(AdjustSchema, {
     system: writeSystem({ ...o, minWords }) + `\nReturn JSON: {"body": string}` + (kind === "rewrite" ? `\n\nSTRICT SELECTED STYLE: ${post.quality?.content_style ?? "balanced"}. ${styleInstruction(post.quality?.content_style ?? "balanced")} Keep the original topic, verified facts and intent, but write a genuinely fresh alternative. Do not drift from this style.` : ""),
     messages: [{ role: "user", content: `HIS FACTS\n${factsBlock(profile)}\n${story ? `\nSTORY: ${story.title}: ${story.body}` : ""}\n\nPOST\n${current}\n\nTASK: ${starter && kind === "personal" ? ADJUST_STARTER_PERSONAL : ADJUST[kind]}` }],
     maxTokens: 900,
