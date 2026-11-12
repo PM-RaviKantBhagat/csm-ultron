@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:jobs": "npm --prefix mcp/jobs test"
+    "test:jobs": "npm --prefix mcp/jobs test",
+    "test:integration": "node --experimental-test-module-mocks --import tsx --test tests/integration/*.itest.ts"
   },
   "dependencies": {
     "@neon/auth": "^0.8.2",

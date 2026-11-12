@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { generateDailyPosts, NotEnoughProfileError } from "@/lib/generate";
+import { runGeneration, startRun } from "@/lib/generate";
 
 // Runs once a day from Vercel Cron (06:30 IST target; Hobby runs it within that hour).
 // Vercel sends "Authorization: Bearer $CRON_SECRET" automatically.
@@ -20,16 +20,10 @@ export async function GET(req: Request) {
         and (r.run_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date)`;
   const results: { user: string; ok: boolean; note?: string }[] = [];
   for (const u of users) {
-    try {
-      await generateDailyPosts(u.user_id);
-      results.push({ user: u.user_id.slice(0, 8), ok: true });
-    } catch (e) {
-      const note = e instanceof NotEnoughProfileError ? "profile not ready" : e instanceof Error ? e.message.slice(0, 200) : String(e);
-      if (!(e instanceof NotEnoughProfileError)) {
-        await sql`insert into generation_runs (user_id, status, error) values (${u.user_id}, 'failed', ${note})`;
-      }
-      results.push({ user: u.user_id.slice(0, 8), ok: false, note });
-    }
+    const runId = await startRun(u.user_id);
+    await runGeneration(u.user_id, runId);
+    const [r] = await sql`select status, error from generation_runs where id = ${runId}`;
+    results.push({ user: String(u.user_id).slice(0, 8), ok: r?.status === "done", note: r?.error ?? undefined });
   }
   console.log("daily-run", JSON.stringify(results));
   return NextResponse.json({ ran: results.length, results });

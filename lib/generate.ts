@@ -50,8 +50,30 @@ function opts(p: Profile, banned: string[]) {
   };
 }
 
+/**
+ * Start a run row, then generate. Failures are saved on the run (and logged) so they can be seen later.
+ * Used by the Today button (in the background) and the daily cron.
+ */
+export async function runGeneration(userId: string, runId: string): Promise<void> {
+  const t0 = Date.now();
+  try {
+    await generateDailyPosts(userId, runId);
+    console.log("generate:done", JSON.stringify({ user: userId.slice(0, 8), ms: Date.now() - t0 }));
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error("generate:failed", JSON.stringify({ user: userId.slice(0, 8), ms: Date.now() - t0, error: msg.slice(0, 500) }));
+    await sql`update generation_runs set status = 'failed', error = ${msg.slice(0, 1000)} where id = ${runId}`;
+  }
+}
+
+export async function startRun(userId: string): Promise<string> {
+  const [run] = await sql`insert into generation_runs (user_id, status, model) values (${userId}, 'running', ${process.env.AI_PROVIDER ?? "groq"}) returning id`;
+  return run.id as string;
+}
+
 /** Generate today's three posts for one user. Returns the run id. */
-export async function generateDailyPosts(userId: string): Promise<string> {
+export async function generateDailyPosts(userId: string, existingRunId?: string): Promise<string> {
+  const step = (name: string) => console.log("generate:step", name);
   const profile = await getProfile(userId);
   if (!profile) throw new NotEnoughProfileError("Set up your profile first.");
   const stories = (await sql`select id, title, body, tags, last_used_at from stories where user_id = ${userId} order by created_at desc`) as StoryRow[];
@@ -86,6 +108,7 @@ export async function generateDailyPosts(userId: string): Promise<string> {
   const [worked, best2] = await Promise.all([whatWorked(userId), bestPosts(userId)]);
 
   // 1. Topics
+  step("topics");
   const { topics: rawTopics } = await chatJson(TopicsSchema, {
     system: topicsSystem(starter) + (career ? `\n\n${CAREER_UPDATE_RULES}` : ""),
     messages: [
@@ -94,7 +117,7 @@ export async function generateDailyPosts(userId: string): Promise<string> {
         content: `HIS FACTS\n${facts}\n\nHIS STORIES (id | title | tags | summary)\n${storyPool.map((s) => `${s.id} | ${s.title} | ${s.tags.join(",")} | ${s.body.slice(0, 220)}`).join("\n") || "none yet"}\n\nPILLARS FOR TODAY, in order:\n${chosen.map((p, i) => `${i + 1}. ${p.key}: ${p.name}`).join("\n")}\n\nRECENT TOPICS TO AVOID:\n${recentTopics.map((t) => `- ${t}`).join("\n") || "none"}${worked ? `\n\n${worked}` : ""}`,
       },
     ],
-    maxTokens: 1200,
+    maxTokens: 700,
   });
   const validStory = new Set(stories.map((s) => s.id));
   const validPillar = new Set(pillars.map((p) => p.key));
@@ -119,10 +142,11 @@ export async function generateDailyPosts(userId: string): Promise<string> {
   const voiceBlock =
     (voice.length ? `\n\nHOW HE WRITES (match this voice, do not copy):\n${voice.map((v) => `---\n${v.text.slice(0, 700)}`).join("\n")}` : "") +
     (best2.length ? `\n\nHIS BEST-PERFORMING POSTS SO FAR (learn what made them work: opening, structure, tone; do not repeat their topics):\n${best2.map((t) => `---\n${t.slice(0, 900)}`).join("\n")}` : "");
+  step("write");
   const { posts: written } = await chatJson(PostsSchema, {
     system,
     messages: [{ role: "user", content: `HIS FACTS\n${facts}${voiceBlock}\n\nWrite one post for each topic:\n\n${brief}` }],
-    maxTokens: 2400,
+    maxTokens: 1800,
     temperature: 0.75,
   });
   const bodies = topics.map((_, i) => written.find((w) => w.index === i)?.body ?? written[i]?.body ?? "");
@@ -138,10 +162,11 @@ export async function generateDailyPosts(userId: string): Promise<string> {
   }
 
   // 4. Review and pick the best
+  step("review");
   let review: Review = await chatJson(ReviewSchema, {
     system: reviewSystem(starter),
     messages: [{ role: "user", content: `HIS FACTS\n${facts}\n\nPOSTS\n${bodies.map((b, i) => `POST ${i} (pillar: ${topics[i]?.pillar ?? "-"})\n${b}`).join("\n\n")}` }],
-    maxTokens: 1200,
+    maxTokens: 800,
   });
   const flagged = review.reviews.filter((r) => bodies[r.index] && !(r.facts_ok && r.positioning_ok && r.no_bait_ok && r.original_ok) && r.issues.length);
   if (flagged.length) {
@@ -157,7 +182,14 @@ export async function generateDailyPosts(userId: string): Promise<string> {
   const time = suggestPostTimes(todayIST(), audience, (weights.post_hour_full ?? {}) as Record<string, HourWeight>);
 
   // 6. Save
-  const [run] = await sql`insert into generation_runs (user_id, pillar, model, status) values (${userId}, ${topics[best]?.pillar ?? null}, ${process.env.AI_PROVIDER ?? "groq"}, 'done') returning id`;
+  step("save");
+  let run: { id: string };
+  if (existingRunId) {
+    await sql`update generation_runs set pillar = ${topics[best]?.pillar ?? null} where id = ${existingRunId}`;
+    run = { id: existingRunId };
+  } else {
+    [run] = (await sql`insert into generation_runs (user_id, pillar, model, status) values (${userId}, ${topics[best]?.pillar ?? null}, ${process.env.AI_PROVIDER ?? "groq"}, 'running') returning id`) as { id: string }[];
+  }
   const order = [best, ...bodies.map((_, i) => i).filter((i) => i !== best)];
   for (const i of order) {
     if (!bodies[i]) continue;
@@ -181,7 +213,8 @@ export async function generateDailyPosts(userId: string): Promise<string> {
     await sql`insert into post_events (post_id, event) values (${row.id}, 'shown')`;
     if (t.story_id) await sql`update stories set times_used = times_used + 1, last_used_at = now() where id = ${t.story_id} and user_id = ${userId}`;
   }
-  return run.id as string;
+  await sql`update generation_runs set status = 'done' where id = ${run.id}`;
+  return run.id;
 }
 
 /** Rewrites the given posts in place inside `bodies`. */
@@ -194,7 +227,7 @@ async function rewrite(system: string, facts: string, items: { index: number; bo
         content: `HIS FACTS\n${facts}\n\n${REWRITE_INSTRUCTIONS}\n\n${items.map((it) => `POST ${it.index}\n${it.body}\nISSUES:\n${it.issues.map((s) => `- ${s}`).join("\n")}`).join("\n\n")}`,
       },
     ],
-    maxTokens: 2000,
+    maxTokens: 1500,
   });
   for (const p of posts) if (items.some((it) => it.index === p.index) && p.body) bodies[p.index] = p.body;
 }

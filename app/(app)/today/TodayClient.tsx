@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { PostView } from "@/lib/posts";
 import type { PostTimeSuggestion } from "@/lib/posting-time";
@@ -16,33 +16,67 @@ const FORMAT_LABEL: Record<string, string> = {
   industry_commentary: "Industry take",
 };
 
-export default function TodayClient({ posts, runAt, time, audience }: { posts: PostView[]; runAt: string | null; time: PostTimeSuggestion; audience: string }) {
+type Latest = { id: string; status: string; error: string | null; run_at: string } | null;
+
+export default function TodayClient({ posts, runAt, time, audience, latest }: { posts: PostView[]; runAt: string | null; time: PostTimeSuggestion; audience: string; latest: Latest }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [started, setStarted] = useState(false);
   const published = posts.find((p) => p.status === "published");
+  const running = latest?.status === "running" || (started && latest?.status !== "failed" && latest?.status !== "done");
+  const failed = !running && latest?.status === "failed" ? latest.error : null;
+
+  // While a run is in progress, refresh every 5 seconds until the posts appear.
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => router.refresh(), 5000);
+    return () => clearInterval(t);
+  }, [running, router]);
+  useEffect(() => {
+    if (latest && latest.status !== "running") setStarted(false);
+  }, [latest]);
 
   const generate = () =>
     start(async () => {
       setError(null);
-      const r = await generateNow();
-      if (r.ok) router.refresh();
-      else setError(r.error);
+      try {
+        const r = await generateNow();
+        if (r.ok) {
+          setStarted(true);
+          router.refresh();
+        } else setError(r.error);
+      } catch {
+        setError("Couldn't reach the server. Check your connection and try again.");
+      }
     });
+
+  const status = running ? (
+    <div className="card flex items-center gap-3">
+      <span className="h-3 w-3 animate-pulse rounded-full bg-accent" aria-hidden />
+      <p className="text-sm">Writing your three posts… this usually takes 30–90 seconds. You can leave this page; they’ll be here when you come back.</p>
+    </div>
+  ) : failed ? (
+    <div className="card space-y-2 border-danger">
+      <p className="text-sm text-danger">The last attempt didn’t finish: {failed}</p>
+      <button className="btn" onClick={generate} disabled={pending}>Try again</button>
+    </div>
+  ) : null;
 
   return (
     <div className="space-y-5">
       <TimeCard time={time} audience={audience} published={!!published} />
+      {status}
 
-      {posts.length === 0 ? (
+      {posts.length === 0 && !running && !failed ? (
         <div className="card space-y-3">
           <h2 className="font-semibold">No posts yet today</h2>
           <p className="text-sm text-muted">They are written automatically every morning around 6:30–7:30 am IST. You can also write them now. It takes about a minute.</p>
           <p className="text-sm text-muted">No stories in your profile yet? You still get <b>starter posts</b> built from your views and proven Customer Success practice, with a tip on what real detail to add. They switch to your own stories once you do the interview.</p>
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
-          <button className="btn" onClick={generate} disabled={pending}>{pending ? "Writing your posts… (about a minute)" : "Write today’s posts now"}</button>
+          <button className="btn" onClick={generate} disabled={pending}>{pending ? "Starting…" : "Write today’s posts now"}</button>
         </div>
-      ) : (
+      ) : posts.length === 0 ? null : (
         <>
           {posts.some((p) => p.quality?.mode === "starter") && (
             <p className="rounded-lg border border-line px-4 py-2 text-sm text-muted">These are starter posts: no personal stories are used yet, and nothing is made up. A 10-minute <a className="text-accent underline" href="/interview">Talk to Ultron</a> session makes them much more personal.</p>
@@ -55,7 +89,7 @@ export default function TodayClient({ posts, runAt, time, audience }: { posts: P
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
             <span>Written {runAt ? new Date(runAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }) : ""} IST.</span>
-            <button className="text-accent underline disabled:opacity-50" onClick={generate} disabled={pending}>{pending ? "Writing…" : "Write three new options"}</button>
+            <button className="text-accent underline disabled:opacity-50" onClick={generate} disabled={pending || running}>{running ? "Writing…" : "Write three new options"}</button>
           </div>
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         </>

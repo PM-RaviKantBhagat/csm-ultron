@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/server";
 import { sql } from "@/lib/db";
 import { AINotConfiguredError } from "@/lib/ai";
-import { adjustPost, generateDailyPosts, NotEnoughProfileError } from "@/lib/generate";
+import { adjustPost, NotEnoughProfileError, runGeneration, startRun } from "@/lib/generate";
+import { after } from "next/server";
 import { refreshWeights } from "@/lib/learning-db";
 import { learnStyleFromEdit } from "@/lib/style-learning";
 import type { Audience } from "@/lib/posting-time";
@@ -15,13 +16,18 @@ const fail = (e: unknown): { ok: false; error: string } => ({
   error: e instanceof AINotConfiguredError ? `AI is not set up: ${e.message}` : e instanceof NotEnoughProfileError ? e.message : e instanceof Error ? e.message : String(e),
 });
 
+/** Starts writing in the background and returns at once; the Today page refreshes until it's done. */
 export async function generateNow(): Promise<Result> {
   try {
     const user = await requireUser();
-    await generateDailyPosts(user.id);
+    const [busy] = await sql`select id from generation_runs where user_id = ${user.id} and status = 'running' and run_at > now() - interval '6 minutes'`;
+    if (busy) return { ok: true, data: null };
+    const runId = await startRun(user.id);
+    after(() => runGeneration(user.id, runId));
     revalidatePath("/today");
     return { ok: true, data: null };
   } catch (e) {
+    console.error("generateNow", e);
     return fail(e);
   }
 }

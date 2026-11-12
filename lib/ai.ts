@@ -26,18 +26,22 @@ interface CallOpts {
 }
 
 function openAICompatible(baseUrl: string): Provider["call"] {
-  return async ({ key, model, system, messages, json, maxTokens, temperature }) => {
-    const res = await fetch(`${baseUrl}/chat/completions`, {
+  const send = (key: string, body: object) =>
+    fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: "system", content: system }, ...messages],
-        max_tokens: maxTokens ?? 1500,
-        temperature: temperature ?? 0.7,
-        ...(json ? { response_format: { type: "json_object" } } : {}),
-      }),
+      body: JSON.stringify(body),
     });
+  return async ({ key, model, system, messages, json, maxTokens, temperature }) => {
+    const base = { model, messages: [{ role: "system", content: system }, ...messages], max_tokens: maxTokens ?? 1500, temperature: temperature ?? 0.7 };
+    let res = await send(key, json ? { ...base, response_format: { type: "json_object" } } : base);
+    if (!res.ok && json && res.status === 400) {
+      // Groq rejects replies its JSON validator dislikes ("json_validate_failed"); retry as plain text,
+      // the caller extracts the JSON itself.
+      const text = await res.text();
+      if (!/json_validate_failed|response_format/i.test(text)) throw new AIError(res.status, text);
+      res = await send(key, base);
+    }
     if (!res.ok) throw new AIError(res.status, await res.text(), retryAfter(res));
     const data = await res.json();
     return data.choices?.[0]?.message?.content ?? "";

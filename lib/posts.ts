@@ -23,6 +23,18 @@ export interface PostView {
   created_at: string;
 }
 
+/** The newest run started today (IST), whatever its status, so the page can show progress or errors. */
+export async function latestRunToday(userId: string): Promise<{ id: string; status: string; error: string | null; run_at: string } | null> {
+  const [r] = await sql`
+    select id, status, error, run_at from generation_runs
+    where user_id = ${userId} and (run_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date
+    order by run_at desc limit 1`;
+  if (!r) return null;
+  // A run stuck "running" for over 6 minutes was cut off by the platform time limit.
+  const stale = r.status === "running" && Date.now() - new Date(r.run_at).getTime() > 6 * 60_000;
+  return { id: r.id, status: stale ? "failed" : r.status, error: stale ? "The run took too long and was stopped. Try again." : r.error, run_at: new Date(r.run_at).toISOString() };
+}
+
 /** The latest run created today (IST), best pick first. */
 export async function todaysPosts(userId: string): Promise<{ runAt: string | null; posts: PostView[] }> {
   const [run] = await sql`

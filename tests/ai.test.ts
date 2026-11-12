@@ -72,3 +72,18 @@ test("429 becomes a friendly message after retries", async () => {
   globalThis.fetch = (async () => new Response("rate", { status: 429, headers: { "retry-after": "0" } })) as typeof fetch;
   await assert.rejects(chat({ system: "s", messages: [{ role: "user", content: "hi" }] }), /free limit/);
 });
+
+test("Groq json_validate_failed falls back to plain text", async () => {
+  process.env.GROQ_API_KEY = "gsk_test";
+  const bodies: any[] = [];
+  globalThis.fetch = (async (_u: any, init: any) => {
+    const b = JSON.parse(init.body);
+    bodies.push(b);
+    if (b.response_format) return new Response(JSON.stringify({ error: { code: "json_validate_failed" } }), { status: 400 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'Here you go: {"n": 7}' } }] }), { status: 200 });
+  }) as typeof fetch;
+  const r = await chatJson(z.object({ n: z.number() }), { system: "Return JSON", messages: [{ role: "user", content: "go" }] });
+  assert.equal(r.n, 7);
+  assert.equal(bodies.length, 2);
+  assert.equal(bodies[1].response_format, undefined);
+});
