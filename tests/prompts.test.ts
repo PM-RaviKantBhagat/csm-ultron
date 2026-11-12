@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { topicsSystem, writeSystem, reviewSystem, PostsSchema } from "../prompts/posts";
+import { ExtractSchema } from "../prompts/interview";
 import { LANGUAGE_RULES } from "../prompts/language-rules";
 
 const o = { banned: ["leverage"], minWords: 120, maxWords: 220, maxHashtags: 3, allowEmoji: false };
@@ -28,4 +29,14 @@ test("personal prompts tie posts to his stories and include the PRD language rul
 test("posts schema accepts an optional tip", () => {
   const r = PostsSchema.parse({ posts: [{ index: 0, body: "A post body that is long enough.", personalize_tip: "Add a real renewal." }] });
   assert.equal(r.posts[0].personalize_tip, "Add a real renewal.");
+});
+
+test("extraction accepts a model response with an omitted story body without losing the profile", () => {
+  const parsed = ExtractSchema.parse({
+    profile: { name: "Alex", target_roles: ["Senior CSM"] },
+    stories: [{ title: "Renewal lesson", tags: ["renewal"] }, { title: "Real story", body: "I worked through a renewal risk.", tags: ["renewal"] }]
+  });
+  assert.equal(parsed.profile.name, "Alex");
+  assert.equal(parsed.stories[0].body, "");
+  assert.equal(parsed.stories[1].body, "I worked through a renewal risk.");
 });
