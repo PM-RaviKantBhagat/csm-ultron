@@ -7,13 +7,13 @@ Helps an experienced Customer Success Manager get hired: daily LinkedIn posts in
 | Milestone | What | State |
 | --- | --- | --- |
 | M1 | Login, profile and story bank, voice interview, LinkedIn audit | Built |
-| M2 | Daily posts (3 options, best pick, best time to post), learning loop | Next |
+| M2 | Daily posts (3 options, best pick, best time to post), history with results, learning loop | Built |
 | M3 | Creator research, patterns report, news | Planned |
 | M4 | Jobs board (polled every 3 hours), contacts, CV builder | Jobs server built in `mcp/jobs`; app screens planned |
 
 ## Stack (all free)
 
-Next.js 16 on Vercel Hobby · Neon Postgres + Neon Auth · Groq (Llama 3.3 70B) through a swappable AI layer · browser speech-to-text · GitHub Actions for schedules.
+Next.js 16 on Vercel Hobby · Neon Postgres + Neon Auth · Groq (Llama 3.3 70B) through a swappable AI layer · browser speech-to-text · Vercel Cron for the daily posts (06:30 IST) · GitHub Actions for 3-hourly job polling (M4).
 
 ## Run locally
 
@@ -36,3 +36,13 @@ Vercel builds every push to `main`. Environment variables are listed in `.env.ex
 ## Switching AI provider
 
 Set `AI_PROVIDER` (`groq`, `openrouter`, `xai`, `anthropic`) and that provider's key in Vercel, then redeploy. Optional `AI_MODEL` overrides the default model.
+
+## How the daily posts work
+
+1. **06:30 IST** (Vercel Cron; Hobby runs it within that hour) `/api/cron/daily-run` writes posts for every user who has none today. "Write today's posts now" on the Today screen does the same on demand.
+2. Learning weights are refreshed from his picks, edits and post results (`lib/learning.ts`).
+3. Three pillars are chosen to keep the mix near the targets (`lib/pillars.ts`).
+4. The AI plans three topics from his real stories, then writes all three posts in one call (`prompts/posts.ts`).
+5. Code checks (`lib/quality.ts`): reading ease 60+, sentences under 15 words, banned words, length, hashtags, emoji. Failures are rewritten (up to 2 rounds).
+6. An AI reviewer checks facts, originality, senior tone and bait, and picks the best post.
+7. Best time to post (`lib/posting-time.ts`): default weekday slots for his main audience (India 9:00 / 13:00 IST, UK 8:30 / 12:30 London, US 8:30 / 12:00 New York, all shown in IST), moving to his own best hours after 3+ posts at an hour. Weekends are flagged.

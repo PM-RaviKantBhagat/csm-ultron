@@ -38,7 +38,7 @@ function openAICompatible(baseUrl: string): Provider["call"] {
         ...(json ? { response_format: { type: "json_object" } } : {}),
       }),
     });
-    if (!res.ok) throw new AIError(res.status, await res.text());
+    if (!res.ok) throw new AIError(res.status, await res.text(), retryAfter(res));
     const data = await res.json();
     return data.choices?.[0]?.message?.content ?? "";
   };
@@ -56,7 +56,7 @@ const anthropicCall: Provider["call"] = async ({ key, model, system, messages, j
       temperature: temperature ?? 0.7,
     }),
   });
-  if (!res.ok) throw new AIError(res.status, await res.text());
+  if (!res.ok) throw new AIError(res.status, await res.text(), retryAfter(res));
   const data = await res.json();
   return (data.content ?? []).map((b: any) => b.text ?? "").join("");
 };
@@ -68,8 +68,15 @@ const PROVIDERS: Record<string, Provider> = {
   anthropic: { name: "Anthropic", keyEnv: "ANTHROPIC_API_KEY", defaultModel: "claude-sonnet-5-5", call: anthropicCall },
 };
 
+/** Seconds to wait from a 429 response (Retry-After header), if given. */
+function retryAfter(res: Response): number | undefined {
+  const v = res.headers.get("retry-after");
+  const n = v ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : undefined;
+}
+
 export class AIError extends Error {
-  constructor(public status: number, body: string) {
+  constructor(public status: number, body: string, public retryAfterSec?: number) {
     super(status === 429 ? "The AI service's free limit was reached. Try again in a minute." : `AI request failed (${status}): ${body.slice(0, 300)}`);
   }
 }
@@ -87,12 +94,21 @@ export function aiStatus() {
   return { configured: true, provider: p.name, model, problem: null };
 }
 
-/** Plain text reply. */
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Plain text reply. On a rate limit (free tiers), waits and retries up to twice. */
 export async function chat(opts: CallOpts): Promise<string> {
   const s = aiStatus();
   if (!s.configured) throw new AINotConfiguredError(s.problem!);
   const p = PROVIDERS[(process.env.AI_PROVIDER ?? "groq").toLowerCase()];
-  return p.call({ ...opts, key: process.env[p.keyEnv]!, model: s.model! });
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await p.call({ ...opts, key: process.env[p.keyEnv]!, model: s.model! });
+    } catch (e) {
+      if (!(e instanceof AIError) || e.status !== 429 || attempt >= 2) throw e;
+      await sleep(Math.min(e.retryAfterSec ?? 8 * (attempt + 1), 25) * 1000);
+    }
+  }
 }
 
 /** Pull the first JSON object out of a reply (models sometimes wrap it in prose or code fences). */

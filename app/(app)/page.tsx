@@ -8,6 +8,9 @@ export default async function Home() {
   const profile = await ensureProfile(user.id, user.name);
   const stories = await listStories(user.id);
   const { checks, percent } = completeness(profile, stories.length);
+  const [{ n: todayCount }] = await sql`
+    select count(*)::int as n from posts p join generation_runs r on r.id = p.run_id
+    where p.user_id = ${user.id} and (r.run_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date`;
   const [audit] = await sql`select uploaded_at, posts_count, status from linkedin_imports where user_id = ${user.id} order by uploaded_at desc limit 1`;
 
   const firstName = (profile.name || user.name || "there").split(" ")[0];
@@ -15,7 +18,7 @@ export default async function Home() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Hi {firstName}</h1>
-        <p className="mt-1 text-muted">Set up your profile first. Daily posts start once the app knows your real stories and numbers.</p>
+        <p className="mt-1 text-muted">{stories.length ? "Your profile feeds every post. More stories means better posts." : "Set up your profile first. Daily posts are written only from your real stories and numbers."}</p>
       </div>
 
       <section className="card">
@@ -51,9 +54,17 @@ export default async function Home() {
         </Link>
       </div>
 
+      <Link href="/today" className="card block border-accent transition hover:bg-accent-soft">
+        <h2 className="font-semibold">Today’s posts</h2>
+        <p className="mt-1 text-sm text-muted">
+          {todayCount > 0 ? `${todayCount} options ready. The best pick is at the top, with the best time to post.` : "Three options are written every morning around 6:30–7:30 am IST, or write them now."}
+        </p>
+        <span className="mt-3 inline-block text-sm font-medium text-accent">Open Today →</span>
+      </Link>
+
       <section className="card border-dashed">
         <h2 className="font-semibold">Coming next</h2>
-        <p className="mt-1 text-sm text-muted">Three posts every morning with the best time to post, the jobs board (checked every 3 hours), and the CV builder.</p>
+        <p className="mt-1 text-sm text-muted">The jobs board (checked every 3 hours) and the CV builder.</p>
       </section>
     </div>
   );

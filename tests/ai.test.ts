@@ -55,8 +55,20 @@ test("Groq call shape and JSON retry", async () => {
   assert.equal(bodies[1].messages.at(-1).role, "user");
 });
 
-test("429 becomes a friendly message", async () => {
+test("429 retries after Retry-After, then succeeds", async () => {
   process.env.GROQ_API_KEY = "gsk_test";
-  globalThis.fetch = (async () => new Response("rate", { status: 429 })) as typeof fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    if (calls === 1) return new Response("rate", { status: 429, headers: { "retry-after": "0" } });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), { status: 200 });
+  }) as typeof fetch;
+  assert.equal(await chat({ system: "s", messages: [{ role: "user", content: "hi" }] }), "ok");
+  assert.equal(calls, 2);
+});
+
+test("429 becomes a friendly message after retries", async () => {
+  process.env.GROQ_API_KEY = "gsk_test";
+  globalThis.fetch = (async () => new Response("rate", { status: 429, headers: { "retry-after": "0" } })) as typeof fetch;
   await assert.rejects(chat({ system: "s", messages: [{ role: "user", content: "hi" }] }), /free limit/);
 });

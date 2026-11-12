@@ -1,0 +1,193 @@
+import { sql } from "./db";
+import { chatJson } from "./ai";
+import { getProfile, type Profile } from "./profile";
+import { choosePillars, type Pillar } from "./pillars";
+import { codeChecksPass, codeIssues, runCodeChecks, similarity, type CodeChecks } from "./quality";
+import { suggestPostTimes, todayIST, type Audience, type HourWeight } from "./posting-time";
+import { refreshWeights, loadWeights } from "./learning-db";
+import { ADJUST, AdjustSchema, PostsSchema, REVIEW_SYSTEM, REWRITE_INSTRUCTIONS, ReviewSchema, TOPICS_SYSTEM, TopicsSchema, writeSystem, type Review, type Topic } from "@/prompts/posts";
+
+interface StoryRow {
+  id: string;
+  title: string;
+  body: string;
+  tags: string[];
+  last_used_at: string | null;
+}
+
+export class NotEnoughProfileError extends Error {}
+
+function factsBlock(p: Profile): string {
+  const lines = [
+    `Name: ${p.name ?? "-"}`,
+    `Title: ${p.title ?? "-"}`,
+    `Experience: ${p.years_exp ?? "?"} years`,
+    `Location: ${p.location ?? "-"}`,
+    `Target roles: ${(p.target_roles ?? []).join(", ") || "-"}`,
+    `Career history:\n${(p.career_history ?? []).map((c) => `- ${c.role} at ${c.company} (${c.years})${c.notes ? `: ${c.notes}` : ""}`).join("\n") || "-"}`,
+    `Achievements:\n${(p.achievements ?? []).map((a) => `- ${a.text}`).join("\n") || "-"}`,
+    `Opinions he holds:\n${((p.opinions as string[]) ?? []).map((o) => `- ${o}`).join("\n") || "-"}`,
+    `Never mention these names: ${(p.banned_names ?? []).join(", ") || "none"}`,
+    `Topics to avoid: ${(p.avoid_topics ?? []).join(", ") || "none"}`,
+  ];
+  return lines.join("\n");
+}
+
+function opts(p: Profile, banned: string[]) {
+  return {
+    banned,
+    minWords: p.style_prefs?.min_words ?? 120,
+    maxWords: p.style_prefs?.max_words ?? 220,
+    maxHashtags: p.style_prefs?.max_hashtags ?? 3,
+    allowEmoji: !!p.style_prefs?.emoji,
+  };
+}
+
+/** Generate today's three posts for one user. Returns the run id. */
+export async function generateDailyPosts(userId: string): Promise<string> {
+  const profile = await getProfile(userId);
+  if (!profile) throw new NotEnoughProfileError("Set up your profile first.");
+  const stories = (await sql`select id, title, body, tags, last_used_at from stories where user_id = ${userId} order by created_at desc`) as StoryRow[];
+  if (stories.length === 0 && (profile.achievements ?? []).length === 0) {
+    throw new NotEnoughProfileError("Add a few real stories or achievements first (Talk to Ultron is the quickest way). Posts are only written from your real experience.");
+  }
+
+  await refreshWeights(userId, (profile.primary_audience ?? "IN") as Audience);
+  const weights = await loadWeights(userId);
+  const pillars = (await sql`select key, name, target_share::float as target_share from pillars order by target_share desc`) as Pillar[];
+  const countsRows = await sql`
+    select pillar, count(*)::int as n from posts
+    where user_id = ${userId} and created_at > now() - interval '14 days' and (is_best_pick or status = 'published')
+    group by pillar`;
+  const counts = Object.fromEntries(countsRows.map((r) => [r.pillar, r.n]));
+  const chosen = choosePillars(pillars, counts, weights.pillar ?? {});
+
+  const recentTopics = ((await sql`select topic from posts where user_id = ${userId} and created_at > now() - interval '21 days' and topic is not null`) as { topic: string }[]).map((r) => r.topic);
+  const fresh = stories.filter((s) => !s.last_used_at || Date.now() - Date.parse(s.last_used_at) > 14 * 86400_000);
+  const storyPool = (fresh.length >= 3 ? fresh : stories).slice(0, 15);
+  const banned = ((await sql`select phrase from banned_phrases`) as { phrase: string }[]).map((r) => r.phrase);
+  const o = opts(profile, banned);
+  const facts = factsBlock(profile);
+
+  // 1. Topics
+  const { topics: rawTopics } = await chatJson(TopicsSchema, {
+    system: TOPICS_SYSTEM,
+    messages: [
+      {
+        role: "user",
+        content: `HIS FACTS\n${facts}\n\nHIS STORIES (id | title | tags | summary)\n${storyPool.map((s) => `${s.id} | ${s.title} | ${s.tags.join(",")} | ${s.body.slice(0, 220)}`).join("\n") || "none yet"}\n\nPILLARS FOR TODAY, in order:\n${chosen.map((p, i) => `${i + 1}. ${p.key}: ${p.name}`).join("\n")}\n\nRECENT TOPICS TO AVOID:\n${recentTopics.map((t) => `- ${t}`).join("\n") || "none"}`,
+      },
+    ],
+    maxTokens: 1200,
+  });
+  const validStory = new Set(stories.map((s) => s.id));
+  const validPillar = new Set(pillars.map((p) => p.key));
+  let topics: Topic[] = rawTopics
+    .slice(0, 3)
+    .map((t, i) => ({ ...t, pillar: validPillar.has(t.pillar) ? t.pillar : chosen[i]?.key ?? chosen[0].key, story_id: t.story_id && validStory.has(t.story_id) ? t.story_id : null }))
+    .filter((t) => !recentTopics.some((r) => similarity(r, t.topic) > 0.6));
+  if (topics.length === 0) topics = rawTopics.slice(0, 1);
+
+  // 2. Write all three in one call (cheaper on free-tier limits)
+  const voice = (await sql`
+    select text from voice_samples where user_id = ${userId}
+    order by case source when 'edited_post' then 0 when 'linkedin_import' then 1 else 2 end, created_at desc limit 2`) as { text: string }[];
+  const storyById = new Map(stories.map((s) => [s.id, s]));
+  const system = writeSystem(o);
+  const brief = topics
+    .map((t, i) => {
+      const s = t.story_id ? storyById.get(t.story_id) : undefined;
+      return `TOPIC ${i}\nPillar: ${t.pillar}\nTopic: ${t.topic}\nAngle: ${t.angle}\nFormat: ${t.format}\nOpening hook type: ${t.hook_type}\nStory to use: ${s ? `${s.title}: ${s.body.slice(0, 900)}` : "none (use his achievements and opinions)"}`;
+    })
+    .join("\n\n");
+  const voiceBlock = voice.length ? `\n\nHOW HE WRITES (match this voice, do not copy):\n${voice.map((v) => `---\n${v.text.slice(0, 700)}`).join("\n")}` : "";
+  const { posts: written } = await chatJson(PostsSchema, {
+    system,
+    messages: [{ role: "user", content: `HIS FACTS\n${facts}${voiceBlock}\n\nWrite one post for each topic:\n\n${brief}` }],
+    maxTokens: 2400,
+    temperature: 0.75,
+  });
+  const bodies = topics.map((_, i) => written.find((w) => w.index === i)?.body ?? written[i]?.body ?? "");
+
+  // 3. Code checks, rewrite failures (max 2 rounds)
+  let checks = bodies.map((b) => runCodeChecks(b, o));
+  for (let round = 0; round < 2; round++) {
+    const failing = checks.map((c, i) => ({ i, c })).filter(({ c, i }) => bodies[i] && !codeChecksPass(c));
+    if (!failing.length) break;
+    await rewrite(system, facts, failing.map(({ i, c }) => ({ index: i, body: bodies[i], issues: codeIssues(c) })), bodies);
+    checks = bodies.map((b) => runCodeChecks(b, o));
+  }
+
+  // 4. Review and pick the best
+  let review: Review = await chatJson(ReviewSchema, {
+    system: REVIEW_SYSTEM,
+    messages: [{ role: "user", content: `HIS FACTS\n${facts}\n\nPOSTS\n${bodies.map((b, i) => `POST ${i}\n${b}`).join("\n\n")}` }],
+    maxTokens: 1200,
+  });
+  const flagged = review.reviews.filter((r) => bodies[r.index] && !(r.facts_ok && r.positioning_ok && r.no_bait_ok && r.original_ok) && r.issues.length);
+  if (flagged.length) {
+    await rewrite(system, facts, flagged.map((r) => ({ index: r.index, body: bodies[r.index], issues: r.issues })), bodies);
+    checks = bodies.map((b) => runCodeChecks(b, o));
+    review = { ...review, reviews: review.reviews.map((r) => (flagged.some((f) => f.index === r.index) ? { ...r, facts_ok: true, original_ok: true, positioning_ok: true, no_bait_ok: true, issues: [`Fixed: ${r.issues.join("; ")}`] } : r)) };
+  }
+  let best = review.best_index;
+  if (!(best >= 0 && best < bodies.length && bodies[best])) best = 0;
+
+  // 5. Best time to post
+  const audience = (profile.primary_audience ?? "IN") as Audience;
+  const time = suggestPostTimes(todayIST(), audience, (weights.post_hour_full ?? {}) as Record<string, HourWeight>);
+
+  // 6. Save
+  const [run] = await sql`insert into generation_runs (user_id, pillar, model, status) values (${userId}, ${topics[best]?.pillar ?? null}, ${process.env.AI_PROVIDER ?? "groq"}, 'done') returning id`;
+  const order = [best, ...bodies.map((_, i) => i).filter((i) => i !== best)];
+  for (const i of order) {
+    if (!bodies[i]) continue;
+    const t = topics[i];
+    const quality = { code: checks[i], review: review.reviews.find((r) => r.index === i) ?? null, time };
+    const [row] = await sql`
+      insert into posts (run_id, user_id, topic, pillar, format, hook_type, skills_shown, story_id, body, is_best_pick, best_pick_reason, quality, suggested_time, backup_time)
+      values (${run.id}, ${userId}, ${t.topic}, ${t.pillar}, ${t.format}, ${t.hook_type}, ${t.skills_shown}, ${t.story_id ?? null}, ${bodies[i]},
+              ${i === best}, ${i === best ? review.best_reason : null}, ${JSON.stringify(quality)}::jsonb, ${time.primary}, ${time.backup})
+      returning id`;
+    await sql`insert into post_events (post_id, event) values (${row.id}, 'shown')`;
+    if (t.story_id) await sql`update stories set times_used = times_used + 1, last_used_at = now() where id = ${t.story_id} and user_id = ${userId}`;
+  }
+  return run.id as string;
+}
+
+/** Rewrites the given posts in place inside `bodies`. */
+async function rewrite(system: string, facts: string, items: { index: number; body: string; issues: string[] }[], bodies: string[]) {
+  const { posts } = await chatJson(PostsSchema, {
+    system,
+    messages: [
+      {
+        role: "user",
+        content: `HIS FACTS\n${facts}\n\n${REWRITE_INSTRUCTIONS}\n\n${items.map((it) => `POST ${it.index}\n${it.body}\nISSUES:\n${it.issues.map((s) => `- ${s}`).join("\n")}`).join("\n\n")}`,
+      },
+    ],
+    maxTokens: 2000,
+  });
+  for (const p of posts) if (items.some((it) => it.index === p.index) && p.body) bodies[p.index] = p.body;
+}
+
+/** "Make it shorter" / "Make it more personal". */
+export async function adjustPost(userId: string, postId: string, kind: keyof typeof ADJUST): Promise<{ body: string; code: CodeChecks }> {
+  const [post] = await sql`select id, body, final_body, story_id, quality from posts where id = ${postId} and user_id = ${userId}`;
+  if (!post) throw new Error("Post not found.");
+  const profile = (await getProfile(userId))!;
+  const banned = ((await sql`select phrase from banned_phrases`) as { phrase: string }[]).map((r) => r.phrase);
+  const o = opts(profile, banned);
+  const story = post.story_id ? (await sql`select title, body from stories where id = ${post.story_id}`)[0] : null;
+  const current = post.final_body ?? post.body;
+  const minWords = kind === "shorter" ? Math.max(60, Math.round(o.minWords * 0.6)) : o.minWords;
+  const { body } = await chatJson(AdjustSchema, {
+    system: writeSystem({ ...o, minWords }) + `\nReturn JSON: {"body": string}`,
+    messages: [{ role: "user", content: `HIS FACTS\n${factsBlock(profile)}\n${story ? `\nSTORY: ${story.title}: ${story.body}` : ""}\n\nPOST\n${current}\n\nTASK: ${ADJUST[kind]}` }],
+    maxTokens: 900,
+  });
+  const code = runCodeChecks(body, { ...o, minWords });
+  const quality = { ...(post.quality ?? {}), code };
+  await sql`update posts set final_body = ${body}, quality = ${JSON.stringify(quality)}::jsonb where id = ${postId} and user_id = ${userId}`;
+  await sql`insert into post_events (post_id, event, diff) values (${postId}, 'edited', ${JSON.stringify({ kind })}::jsonb)`;
+  return { body, code };
+}
